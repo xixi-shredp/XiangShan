@@ -288,6 +288,9 @@ object VecFuConfig {
   val VSetRiWiCfg = VecFuConfig.fromFuConfig(FuConfig.VSetRiWiCfg)
   val LduCfg = VecFuConfig.fromFuConfig(FuConfig.LduCfg)
   val StaCfg = VecFuConfig.fromFuConfig(FuConfig.StaCfg)
+  val ScalarLduCfg = VecFuConfig.fromFuConfig(FuConfig.ScalarLduCfg)
+  val BackendV2ScalarLduCfg = VecFuConfig.fromFuConfig(FuConfig.BackendV2ScalarLduCfg)
+  val ScalarStaCfg = VecFuConfig.fromFuConfig(FuConfig.ScalarStaCfg)
   val StdCfg = VecFuConfig.fromFuConfig(FuConfig.StdCfg)
   val HyldaCfg = VecFuConfig.fromFuConfig(FuConfig.HyldaCfg)
   val HystaCfg = VecFuConfig.fromFuConfig(FuConfig.HystaCfg)
@@ -328,7 +331,10 @@ object VecFuConfig {
     VSetRiWvfCfg,
     VSetRiWiCfg,
     LduCfg,
+    ScalarLduCfg,
+    BackendV2ScalarLduCfg,
     StaCfg,
+    ScalarStaCfg,
     StdCfg,
     HyldaCfg,
     HystaCfg,

@@ -215,9 +215,9 @@ class ExuParam(
 
   def needImm = immTypes.nonEmpty
 
-  def hasLdu: Boolean = fuConfigs.contains(VecFuConfig.LduCfg)
+  def hasLdu: Boolean = fuConfigs.contains(VecFuConfig.LduCfg) || fuConfigs.contains(VecFuConfig.ScalarLduCfg) || fuConfigs.contains(VecFuConfig.BackendV2ScalarLduCfg)
 
-  def hasSta: Boolean = fuConfigs.contains(VecFuConfig.StaCfg)
+  def hasSta: Boolean = fuConfigs.contains(VecFuConfig.StaCfg) || fuConfigs.contains(VecFuConfig.ScalarStaCfg)
 
   def hasHya: Boolean = fuConfigs.exists(Seq(VecFuConfig.HyldaCfg, VecFuConfig.HystaCfg).contains)
 

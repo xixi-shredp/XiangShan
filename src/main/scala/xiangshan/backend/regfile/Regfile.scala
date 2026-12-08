@@ -232,6 +232,11 @@ object Regfile {
     debugAllRData: Option[Vec[UInt]],
     isVlRegfile  : Boolean = false,
   )(implicit p: Parameters): Unit = {
+    if (isVlRegfile && !p(XSCoreParamsKey).HasVPU) {
+      rdata := 0.U.asTypeOf(rdata)
+      debugReadData.foreach(_ := 0.U.asTypeOf(debugReadData.get))
+      debugAllRData.foreach(_ := 0.U.asTypeOf(debugAllRData.get))
+    } else {
     val numReadPorts = raddr.length
     val numWritePorts = wen.length
     require(wen.length == waddr.length)
@@ -283,6 +288,7 @@ object Regfile {
     }
     if (debugAllRData.nonEmpty) {
       debugAllRData.get := regfile.io.debug_all_rdata
+    }
     }
   }
 }
@@ -543,6 +549,11 @@ object VfRegFile {
     debugAllRData: Option[Vec[UInt]] = None,
     withReset    : Boolean = false,
   )(implicit p: Parameters): Unit = {
+    if (!p(XSCoreParamsKey).HasVPU) {
+      rdata := 0.U.asTypeOf(rdata)
+      debugReadData.foreach(_ := 0.U.asTypeOf(debugReadData.get))
+      debugAllRData.foreach(_ := 0.U.asTypeOf(debugAllRData.get))
+    } else {
     require(splitNum >= 1, "splitNum should be no less than 1")
     require(splitNum == wen.length, "splitNum should be equal to length of wen vec")
     if (splitNum == 1) {
@@ -577,6 +588,7 @@ object VfRegFile {
           debugAllRData.get(i) := Cat(debugAllRDataVec.get.map(_(i)).reverse)
         }
       }
+    }
     }
   }
 }

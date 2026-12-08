@@ -568,7 +568,7 @@ case class BackendParams(
 
   private def isContinuous(portIndices: Seq[Int]): Boolean = {
     val portIndicesSet = portIndices.toSet
-    portIndicesSet.min == 0 && portIndicesSet.max == portIndicesSet.size - 1
+    portIndicesSet.isEmpty || (portIndicesSet.min == 0 && portIndicesSet.max == portIndicesSet.size - 1)
   }
 
   def configChecks = {
@@ -691,7 +691,9 @@ object BackendV2SchdParams {
   def numPregsVec = 128
   def rfDataWidthVec = 128
 
-  def intSchdParams = {
+  def intSchdParams(hasVPU: Boolean = true) = {
+    val memoryLduCfg = if (hasVPU) LduCfg else BackendV2ScalarLduCfg
+    val memoryStaCfg = if (hasVPU) StaCfg else ScalarStaCfg
     implicit val schdType: SchedulerType = IntScheduler()
     SchdBlockParams(Seq(
       IssueBlockParams(Seq(
@@ -705,12 +707,13 @@ object BackendV2SchdParams {
       IssueBlockParams(Seq(
         ExeUnitParams(
           "ALU2",
-          Seq(AluCfg, I2fCfg, VSetRiWiCfg, VSetRiWvfCfg, I2vCfg, BkuCfg, MulCfg),
-          Seq(IntWB(port = 2, 0), VfWB(4, 0), V0WB(port = 2, 0), FpWB(port = 0, 1)),
+          Seq(AluCfg, I2fCfg, BkuCfg, MulCfg) ++ (if (hasVPU) Seq(VSetRiWiCfg, VSetRiWvfCfg, I2vCfg) else Seq.empty),
+          Seq(IntWB(port = 2, 0), FpWB(port = 0, 1)) ++ Option.when(hasVPU)(VfWB(4, 0)),
           Seq(Seq(IntRD(2, 0)), Seq(IntRD(6, 0))),
           true,
           2,
-          vlWB = VlWB(port = intSchdVlWbPort, 0),
+          v0WB = if (hasVPU) V0WB(port = 2, 0) else null,
+          vlWB = if (hasVPU) VlWB(port = intSchdVlWbPort, 0) else null,
         ),
         ExeUnitParams("BJU2", Seq(BrhCfg, NJmpCfg), Seq(), Seq(Seq(IntRD(2, 1)), Seq(IntRD(6, 1))))
       ), numEntries = IssueQueueSize, numEnq = 2, numComp = IssueQueueCompEntrySize),
@@ -718,19 +721,19 @@ object BackendV2SchdParams {
         ExeUnitParams("ALU3", Seq(AluCfg, BkuCfg, MulCfg), Seq(IntWB(port = 3, 0)), Seq(Seq(IntRD(3, 0)), Seq(IntRD(7, 0))), true, 2)
       ), numEntries = IssueQueueSize, numEnq = 2, numComp = IssueQueueCompEntrySize),
       IssueBlockParams(Seq(
-        ExeUnitParams("LDU0", Seq(LduCfg), Seq(IntWB(4, 0), FpWB(3, 0)), Seq(Seq(IntRD(8, 0))), true, 2),
+        ExeUnitParams("LDU0", Seq(memoryLduCfg), Seq(IntWB(4, 0), FpWB(3, 0)), Seq(Seq(IntRD(8, 0))), true, 2),
       ), numEntries = 16, numEnq = 2, numComp = 12),
       IssueBlockParams(Seq(
-        ExeUnitParams("LDU1", Seq(LduCfg), Seq(IntWB(5, 0), FpWB(4, 0)), Seq(Seq(IntRD(9, 0))), true, 2),
+        ExeUnitParams("LDU1", Seq(memoryLduCfg), Seq(IntWB(5, 0), FpWB(4, 0)), Seq(Seq(IntRD(9, 0))), true, 2),
       ), numEntries = 16, numEnq = 2, numComp = 12),
       IssueBlockParams(Seq(
-        ExeUnitParams("LDU2", Seq(LduCfg), Seq(IntWB(6, 0), FpWB(5, 0)), Seq(Seq(IntRD(10, 0))), true, 2),
+        ExeUnitParams("LDU2", Seq(memoryLduCfg), Seq(IntWB(6, 0), FpWB(5, 0)), Seq(Seq(IntRD(10, 0))), true, 2),
       ), numEntries = 16, numEnq = 2, numComp = 12),
       IssueBlockParams(Seq(
-        ExeUnitParams("STA0", Seq(StaCfg, MouCfg), Seq(FakeIntWB()), Seq(Seq(IntRD(3, 1)))),
+        ExeUnitParams("STA0", Seq(memoryStaCfg, MouCfg), Seq(FakeIntWB()), Seq(Seq(IntRD(3, 1)))),
       ), numEntries = 16, numEnq = 2, numComp = 12),
       IssueBlockParams(Seq(
-        ExeUnitParams("STA1", Seq(StaCfg, MouCfg), Seq(FakeIntWB()), Seq(Seq(IntRD(7, 1)))),
+        ExeUnitParams("STA1", Seq(memoryStaCfg, MouCfg), Seq(FakeIntWB()), Seq(Seq(IntRD(7, 1)))),
       ), numEntries = 16, numEnq = 2, numComp = 12),
       IssueBlockParams(Seq(
         ExeUnitParams("STD0", Seq(StdCfg, MoudCfg), Seq(), Seq(Seq(IntRD(4, 2), FpRD(9, 0)))),
@@ -768,16 +771,18 @@ object BackendV2SchdParams {
   }
 
 
-  def vecSchdParams = {
+  def vecSchdParams(hasVPU: Boolean = true) = {
     implicit val schdType: SchedulerType = VecScheduler()
     SchdBlockParams(Seq(
       IssueBlockParams(Seq(
         ExeUnitParams(
           "VFEX0",
           Seq(VialuCfg, VimacCfg, VfcvtCfg, VSetRvfWvfCfg, VmoveCfg),
-          Seq(VfWB(port = 0, 0), V0WB(port = 0, 0), IntWB(port = 7, 0), FpWB(port = 6, 0)),
-          Seq(Seq(VfRD(0, 0)), Seq(VfRD(1, 0)), Seq(VfRD(2, 0)), Seq(V0RD(0, 0))),
-          vlWB = VlWB(port = vfSchdVlWbPort, 0),
+          Seq(VfWB(port = 0, 0), IntWB(port = 7, 0), FpWB(port = 6, 0)),
+          Seq(Seq(VfRD(0, 0)), Seq(VfRD(1, 0)), Seq(VfRD(2, 0))),
+          v0RD = V0RD(0, 0),
+          v0WB = V0WB(port = 0, 0),
+          vlWB = VlWB(port = (if (hasVPU) vfSchdVlWbPort else 0), 0),
           vlRD = VlRD(0, 0),
         ),
       ), numEntries = 16, numEnq = 2, numComp = 12),
@@ -785,8 +790,10 @@ object BackendV2SchdParams {
         ExeUnitParams(
           "VFEX1",
           Seq(VialuCfg, VfdivCfg, VidivCfg),
-          Seq(VfWB(port = 1, 0), V0WB(port = 1, 0), FpWB(port = 7, 0)),
-          Seq(Seq(VfRD(3, 0)), Seq(VfRD(4, 0)), Seq(VfRD(5, 0)), Seq(V0RD(1, 0))),
+          Seq(VfWB(port = 1, 0)) ++ Option.when(hasVPU)(FpWB(port = 7, 0)),
+          Seq(Seq(VfRD(3, 0)), Seq(VfRD(4, 0)), Seq(VfRD(5, 0))),
+          v0RD = V0RD(1, 0),
+          v0WB = V0WB(port = 1, 0),
           vlRD = VlRD(1, 0),
         ),
       ), numEntries = 16, numEnq = 2, numComp = 12),

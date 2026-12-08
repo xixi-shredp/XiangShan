@@ -29,6 +29,7 @@ abstract class BaseFreeList(
   size             : Int,
   commitWidth      : Int,
   debugNumLogicRegs: Int = 32,
+  enabled: Boolean = true,
 )(implicit p: Parameters) extends XSModule with HasCircularQueuePtrHelper {
   val io = IO(new Bundle {
     val redirect = Input(Bool())
@@ -61,18 +62,18 @@ abstract class BaseFreeList(
     }
   }
 
-  val lastCycleRedirect = RegNext(RegNext(io.redirect))
-  val lastCycleSnpt = RegNext(RegNext(io.snpt, 0.U.asTypeOf(io.snpt)))
+  val lastCycleRedirect = if (enabled) RegNext(RegNext(io.redirect)) else false.B
+  val lastCycleSnpt = if (enabled) RegNext(RegNext(io.snpt, 0.U.asTypeOf(io.snpt))) else WireDefault(0.U.asTypeOf(io.snpt))
 
-  val headPtr = RegInit(FreeListPtr(false, 0))
-  val headPtrOH = RegInit(1.U(size.W))
-  val archHeadPtr = RegInit(FreeListPtr(false, 0))
+  val headPtr = if (enabled) RegInit(FreeListPtr(false, 0)) else WireDefault(FreeListPtr(false, 0))
+  val headPtrOH = if (enabled) RegInit(1.U(size.W)) else 1.U(size.W)
+  val archHeadPtr = if (enabled) RegInit(FreeListPtr(false, 0)) else WireDefault(FreeListPtr(false, 0))
   XSError(headPtr.toOH =/= headPtrOH, p"wrong one-hot reg between $headPtr and $headPtrOH")
   val headPtrOHShift = CircularShift(headPtrOH)
   // may shift [0, RenameWidth] steps
   val headPtrOHVec = VecInit.tabulate(RenameWidth + 1)(headPtrOHShift.left)
 
-  val snapshots = SnapshotGenerator(headPtr, io.snpt.snptEnq, io.snpt.snptDeq, io.redirect, io.snpt.flushVec)
+  val snapshots = if (enabled) SnapshotGenerator(headPtr, io.snpt.snptEnq, io.snpt.snptDeq, io.redirect, io.snpt.flushVec) else VecInit(Seq.fill(RenameSnapshotNum)(headPtr))
 
   val redirectedHeadPtr = Mux(
     lastCycleSnpt.useSnpt,

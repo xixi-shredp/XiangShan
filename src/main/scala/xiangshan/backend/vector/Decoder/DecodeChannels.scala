@@ -84,7 +84,7 @@ class DecodeChannels(
 
   // Instantiate vector decode channel by vector instruction patterns
   val vectorDecodeChannelM8: Definition[VectorDecodeChannel] = Definition(new VectorDecodeChannel(vectorInsts))
-  val vsetDecodeChannel: Definition[VsetDecoder] = Definition(new VsetDecoder)
+  val vsetDecodeChannel: Definition[VsetDecoder] = Definition(new VsetDecoder(p(XSCoreParamsKey).HasVPU))
 
 //  lazy val vecDecodeChannelM8: Definition[VecDecodeChannel] = Definition(new VecDecodeChannel(vecInstPatterns, enableM2M4M8 = (true, true, true)))
 //  lazy val vecDecodeChannelM4: Definition[VecDecodeChannel] = Definition(new VecDecodeChannel(vecInstPatterns, enableM2M4M8 = (true, true, false)))
@@ -651,6 +651,7 @@ object DecodeChannelOutput {
 }
 
 class MopCtrlBundle(implicit p: Parameters) extends XSBundle {
+  val fpgaPc = Option.when(env.FPGAPlatform)(UInt(VAddrBits.W))
   val foldpc           = UInt(MemPredPCWidth.W)
   val exceptionVec     = ExceptSparseVec(ExceptionNO.fromFrontendSet)
   val satpFlushFirstFetchFault = Bool()

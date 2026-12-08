@@ -1,0 +1,740 @@
+--- array_256x88.sv
++++ array_256x88.sv
+@@ -67,190 +67,455 @@
+   input  [87:0] RW0_wmask
+ );
+ 
+-  reg [87:0] Memory[0:255];
++  // R23: independent one-bit write enables infer distributed RAM.
++  (* ram_style = "distributed" *) reg Memory_bit_0 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_1 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_2 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_3 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_4 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_5 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_6 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_7 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_8 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_9 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_10 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_11 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_12 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_13 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_14 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_15 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_16 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_17 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_18 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_19 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_20 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_21 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_22 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_23 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_24 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_25 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_26 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_27 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_28 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_29 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_30 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_31 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_32 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_33 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_34 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_35 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_36 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_37 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_38 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_39 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_40 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_41 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_42 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_43 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_44 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_45 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_46 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_47 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_48 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_49 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_50 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_51 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_52 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_53 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_54 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_55 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_56 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_57 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_58 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_59 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_60 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_61 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_62 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_63 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_64 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_65 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_66 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_67 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_68 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_69 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_70 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_71 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_72 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_73 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_74 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_75 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_76 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_77 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_78 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_79 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_80 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_81 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_82 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_83 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_84 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_85 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_86 [0:255];
++  (* ram_style = "distributed" *) reg Memory_bit_87 [0:255];
++
+   reg [7:0]  _RW0_raddr_d0;
+   reg        _RW0_rmode_d0;
+   always @(posedge RW0_clk) begin
+     if (RW0_en)
+       _RW0_raddr_d0 <= RW0_addr;
+     _RW0_rmode_d0 <= RW0_wmode;
++  end // always @(posedge)
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[0] & RW0_wmode)
+-      Memory[RW0_addr][32'h0 +: 1] <= RW0_wdata[0];
++      Memory_bit_0[RW0_addr] <= RW0_wdata[0];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[1] & RW0_wmode)
+-      Memory[RW0_addr][32'h1 +: 1] <= RW0_wdata[1];
++      Memory_bit_1[RW0_addr] <= RW0_wdata[1];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[2] & RW0_wmode)
+-      Memory[RW0_addr][32'h2 +: 1] <= RW0_wdata[2];
++      Memory_bit_2[RW0_addr] <= RW0_wdata[2];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[3] & RW0_wmode)
+-      Memory[RW0_addr][32'h3 +: 1] <= RW0_wdata[3];
++      Memory_bit_3[RW0_addr] <= RW0_wdata[3];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[4] & RW0_wmode)
+-      Memory[RW0_addr][32'h4 +: 1] <= RW0_wdata[4];
++      Memory_bit_4[RW0_addr] <= RW0_wdata[4];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[5] & RW0_wmode)
+-      Memory[RW0_addr][32'h5 +: 1] <= RW0_wdata[5];
++      Memory_bit_5[RW0_addr] <= RW0_wdata[5];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[6] & RW0_wmode)
+-      Memory[RW0_addr][32'h6 +: 1] <= RW0_wdata[6];
++      Memory_bit_6[RW0_addr] <= RW0_wdata[6];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[7] & RW0_wmode)
+-      Memory[RW0_addr][32'h7 +: 1] <= RW0_wdata[7];
++      Memory_bit_7[RW0_addr] <= RW0_wdata[7];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[8] & RW0_wmode)
+-      Memory[RW0_addr][32'h8 +: 1] <= RW0_wdata[8];
++      Memory_bit_8[RW0_addr] <= RW0_wdata[8];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[9] & RW0_wmode)
+-      Memory[RW0_addr][32'h9 +: 1] <= RW0_wdata[9];
++      Memory_bit_9[RW0_addr] <= RW0_wdata[9];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[10] & RW0_wmode)
+-      Memory[RW0_addr][32'hA +: 1] <= RW0_wdata[10];
++      Memory_bit_10[RW0_addr] <= RW0_wdata[10];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[11] & RW0_wmode)
+-      Memory[RW0_addr][32'hB +: 1] <= RW0_wdata[11];
++      Memory_bit_11[RW0_addr] <= RW0_wdata[11];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[12] & RW0_wmode)
+-      Memory[RW0_addr][32'hC +: 1] <= RW0_wdata[12];
++      Memory_bit_12[RW0_addr] <= RW0_wdata[12];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[13] & RW0_wmode)
+-      Memory[RW0_addr][32'hD +: 1] <= RW0_wdata[13];
++      Memory_bit_13[RW0_addr] <= RW0_wdata[13];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[14] & RW0_wmode)
+-      Memory[RW0_addr][32'hE +: 1] <= RW0_wdata[14];
++      Memory_bit_14[RW0_addr] <= RW0_wdata[14];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[15] & RW0_wmode)
+-      Memory[RW0_addr][32'hF +: 1] <= RW0_wdata[15];
++      Memory_bit_15[RW0_addr] <= RW0_wdata[15];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[16] & RW0_wmode)
+-      Memory[RW0_addr][32'h10 +: 1] <= RW0_wdata[16];
++      Memory_bit_16[RW0_addr] <= RW0_wdata[16];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[17] & RW0_wmode)
+-      Memory[RW0_addr][32'h11 +: 1] <= RW0_wdata[17];
++      Memory_bit_17[RW0_addr] <= RW0_wdata[17];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[18] & RW0_wmode)
+-      Memory[RW0_addr][32'h12 +: 1] <= RW0_wdata[18];
++      Memory_bit_18[RW0_addr] <= RW0_wdata[18];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[19] & RW0_wmode)
+-      Memory[RW0_addr][32'h13 +: 1] <= RW0_wdata[19];
++      Memory_bit_19[RW0_addr] <= RW0_wdata[19];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[20] & RW0_wmode)
+-      Memory[RW0_addr][32'h14 +: 1] <= RW0_wdata[20];
++      Memory_bit_20[RW0_addr] <= RW0_wdata[20];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[21] & RW0_wmode)
+-      Memory[RW0_addr][32'h15 +: 1] <= RW0_wdata[21];
++      Memory_bit_21[RW0_addr] <= RW0_wdata[21];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[22] & RW0_wmode)
+-      Memory[RW0_addr][32'h16 +: 1] <= RW0_wdata[22];
++      Memory_bit_22[RW0_addr] <= RW0_wdata[22];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[23] & RW0_wmode)
+-      Memory[RW0_addr][32'h17 +: 1] <= RW0_wdata[23];
++      Memory_bit_23[RW0_addr] <= RW0_wdata[23];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[24] & RW0_wmode)
+-      Memory[RW0_addr][32'h18 +: 1] <= RW0_wdata[24];
++      Memory_bit_24[RW0_addr] <= RW0_wdata[24];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[25] & RW0_wmode)
+-      Memory[RW0_addr][32'h19 +: 1] <= RW0_wdata[25];
++      Memory_bit_25[RW0_addr] <= RW0_wdata[25];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[26] & RW0_wmode)
+-      Memory[RW0_addr][32'h1A +: 1] <= RW0_wdata[26];
++      Memory_bit_26[RW0_addr] <= RW0_wdata[26];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[27] & RW0_wmode)
+-      Memory[RW0_addr][32'h1B +: 1] <= RW0_wdata[27];
++      Memory_bit_27[RW0_addr] <= RW0_wdata[27];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[28] & RW0_wmode)
+-      Memory[RW0_addr][32'h1C +: 1] <= RW0_wdata[28];
++      Memory_bit_28[RW0_addr] <= RW0_wdata[28];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[29] & RW0_wmode)
+-      Memory[RW0_addr][32'h1D +: 1] <= RW0_wdata[29];
++      Memory_bit_29[RW0_addr] <= RW0_wdata[29];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[30] & RW0_wmode)
+-      Memory[RW0_addr][32'h1E +: 1] <= RW0_wdata[30];
++      Memory_bit_30[RW0_addr] <= RW0_wdata[30];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[31] & RW0_wmode)
+-      Memory[RW0_addr][32'h1F +: 1] <= RW0_wdata[31];
++      Memory_bit_31[RW0_addr] <= RW0_wdata[31];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[32] & RW0_wmode)
+-      Memory[RW0_addr][32'h20 +: 1] <= RW0_wdata[32];
++      Memory_bit_32[RW0_addr] <= RW0_wdata[32];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[33] & RW0_wmode)
+-      Memory[RW0_addr][32'h21 +: 1] <= RW0_wdata[33];
++      Memory_bit_33[RW0_addr] <= RW0_wdata[33];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[34] & RW0_wmode)
+-      Memory[RW0_addr][32'h22 +: 1] <= RW0_wdata[34];
++      Memory_bit_34[RW0_addr] <= RW0_wdata[34];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[35] & RW0_wmode)
+-      Memory[RW0_addr][32'h23 +: 1] <= RW0_wdata[35];
++      Memory_bit_35[RW0_addr] <= RW0_wdata[35];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[36] & RW0_wmode)
+-      Memory[RW0_addr][32'h24 +: 1] <= RW0_wdata[36];
++      Memory_bit_36[RW0_addr] <= RW0_wdata[36];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[37] & RW0_wmode)
+-      Memory[RW0_addr][32'h25 +: 1] <= RW0_wdata[37];
++      Memory_bit_37[RW0_addr] <= RW0_wdata[37];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[38] & RW0_wmode)
+-      Memory[RW0_addr][32'h26 +: 1] <= RW0_wdata[38];
++      Memory_bit_38[RW0_addr] <= RW0_wdata[38];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[39] & RW0_wmode)
+-      Memory[RW0_addr][32'h27 +: 1] <= RW0_wdata[39];
++      Memory_bit_39[RW0_addr] <= RW0_wdata[39];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[40] & RW0_wmode)
+-      Memory[RW0_addr][32'h28 +: 1] <= RW0_wdata[40];
++      Memory_bit_40[RW0_addr] <= RW0_wdata[40];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[41] & RW0_wmode)
+-      Memory[RW0_addr][32'h29 +: 1] <= RW0_wdata[41];
++      Memory_bit_41[RW0_addr] <= RW0_wdata[41];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[42] & RW0_wmode)
+-      Memory[RW0_addr][32'h2A +: 1] <= RW0_wdata[42];
++      Memory_bit_42[RW0_addr] <= RW0_wdata[42];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[43] & RW0_wmode)
+-      Memory[RW0_addr][32'h2B +: 1] <= RW0_wdata[43];
++      Memory_bit_43[RW0_addr] <= RW0_wdata[43];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[44] & RW0_wmode)
+-      Memory[RW0_addr][32'h2C +: 1] <= RW0_wdata[44];
++      Memory_bit_44[RW0_addr] <= RW0_wdata[44];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[45] & RW0_wmode)
+-      Memory[RW0_addr][32'h2D +: 1] <= RW0_wdata[45];
++      Memory_bit_45[RW0_addr] <= RW0_wdata[45];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[46] & RW0_wmode)
+-      Memory[RW0_addr][32'h2E +: 1] <= RW0_wdata[46];
++      Memory_bit_46[RW0_addr] <= RW0_wdata[46];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[47] & RW0_wmode)
+-      Memory[RW0_addr][32'h2F +: 1] <= RW0_wdata[47];
++      Memory_bit_47[RW0_addr] <= RW0_wdata[47];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[48] & RW0_wmode)
+-      Memory[RW0_addr][32'h30 +: 1] <= RW0_wdata[48];
++      Memory_bit_48[RW0_addr] <= RW0_wdata[48];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[49] & RW0_wmode)
+-      Memory[RW0_addr][32'h31 +: 1] <= RW0_wdata[49];
++      Memory_bit_49[RW0_addr] <= RW0_wdata[49];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[50] & RW0_wmode)
+-      Memory[RW0_addr][32'h32 +: 1] <= RW0_wdata[50];
++      Memory_bit_50[RW0_addr] <= RW0_wdata[50];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[51] & RW0_wmode)
+-      Memory[RW0_addr][32'h33 +: 1] <= RW0_wdata[51];
++      Memory_bit_51[RW0_addr] <= RW0_wdata[51];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[52] & RW0_wmode)
+-      Memory[RW0_addr][32'h34 +: 1] <= RW0_wdata[52];
++      Memory_bit_52[RW0_addr] <= RW0_wdata[52];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[53] & RW0_wmode)
+-      Memory[RW0_addr][32'h35 +: 1] <= RW0_wdata[53];
++      Memory_bit_53[RW0_addr] <= RW0_wdata[53];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[54] & RW0_wmode)
+-      Memory[RW0_addr][32'h36 +: 1] <= RW0_wdata[54];
++      Memory_bit_54[RW0_addr] <= RW0_wdata[54];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[55] & RW0_wmode)
+-      Memory[RW0_addr][32'h37 +: 1] <= RW0_wdata[55];
++      Memory_bit_55[RW0_addr] <= RW0_wdata[55];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[56] & RW0_wmode)
+-      Memory[RW0_addr][32'h38 +: 1] <= RW0_wdata[56];
++      Memory_bit_56[RW0_addr] <= RW0_wdata[56];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[57] & RW0_wmode)
+-      Memory[RW0_addr][32'h39 +: 1] <= RW0_wdata[57];
++      Memory_bit_57[RW0_addr] <= RW0_wdata[57];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[58] & RW0_wmode)
+-      Memory[RW0_addr][32'h3A +: 1] <= RW0_wdata[58];
++      Memory_bit_58[RW0_addr] <= RW0_wdata[58];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[59] & RW0_wmode)
+-      Memory[RW0_addr][32'h3B +: 1] <= RW0_wdata[59];
++      Memory_bit_59[RW0_addr] <= RW0_wdata[59];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[60] & RW0_wmode)
+-      Memory[RW0_addr][32'h3C +: 1] <= RW0_wdata[60];
++      Memory_bit_60[RW0_addr] <= RW0_wdata[60];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[61] & RW0_wmode)
+-      Memory[RW0_addr][32'h3D +: 1] <= RW0_wdata[61];
++      Memory_bit_61[RW0_addr] <= RW0_wdata[61];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[62] & RW0_wmode)
+-      Memory[RW0_addr][32'h3E +: 1] <= RW0_wdata[62];
++      Memory_bit_62[RW0_addr] <= RW0_wdata[62];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[63] & RW0_wmode)
+-      Memory[RW0_addr][32'h3F +: 1] <= RW0_wdata[63];
++      Memory_bit_63[RW0_addr] <= RW0_wdata[63];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[64] & RW0_wmode)
+-      Memory[RW0_addr][32'h40 +: 1] <= RW0_wdata[64];
++      Memory_bit_64[RW0_addr] <= RW0_wdata[64];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[65] & RW0_wmode)
+-      Memory[RW0_addr][32'h41 +: 1] <= RW0_wdata[65];
++      Memory_bit_65[RW0_addr] <= RW0_wdata[65];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[66] & RW0_wmode)
+-      Memory[RW0_addr][32'h42 +: 1] <= RW0_wdata[66];
++      Memory_bit_66[RW0_addr] <= RW0_wdata[66];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[67] & RW0_wmode)
+-      Memory[RW0_addr][32'h43 +: 1] <= RW0_wdata[67];
++      Memory_bit_67[RW0_addr] <= RW0_wdata[67];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[68] & RW0_wmode)
+-      Memory[RW0_addr][32'h44 +: 1] <= RW0_wdata[68];
++      Memory_bit_68[RW0_addr] <= RW0_wdata[68];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[69] & RW0_wmode)
+-      Memory[RW0_addr][32'h45 +: 1] <= RW0_wdata[69];
++      Memory_bit_69[RW0_addr] <= RW0_wdata[69];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[70] & RW0_wmode)
+-      Memory[RW0_addr][32'h46 +: 1] <= RW0_wdata[70];
++      Memory_bit_70[RW0_addr] <= RW0_wdata[70];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[71] & RW0_wmode)
+-      Memory[RW0_addr][32'h47 +: 1] <= RW0_wdata[71];
++      Memory_bit_71[RW0_addr] <= RW0_wdata[71];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[72] & RW0_wmode)
+-      Memory[RW0_addr][32'h48 +: 1] <= RW0_wdata[72];
++      Memory_bit_72[RW0_addr] <= RW0_wdata[72];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[73] & RW0_wmode)
+-      Memory[RW0_addr][32'h49 +: 1] <= RW0_wdata[73];
++      Memory_bit_73[RW0_addr] <= RW0_wdata[73];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[74] & RW0_wmode)
+-      Memory[RW0_addr][32'h4A +: 1] <= RW0_wdata[74];
++      Memory_bit_74[RW0_addr] <= RW0_wdata[74];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[75] & RW0_wmode)
+-      Memory[RW0_addr][32'h4B +: 1] <= RW0_wdata[75];
++      Memory_bit_75[RW0_addr] <= RW0_wdata[75];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[76] & RW0_wmode)
+-      Memory[RW0_addr][32'h4C +: 1] <= RW0_wdata[76];
++      Memory_bit_76[RW0_addr] <= RW0_wdata[76];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[77] & RW0_wmode)
+-      Memory[RW0_addr][32'h4D +: 1] <= RW0_wdata[77];
++      Memory_bit_77[RW0_addr] <= RW0_wdata[77];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[78] & RW0_wmode)
+-      Memory[RW0_addr][32'h4E +: 1] <= RW0_wdata[78];
++      Memory_bit_78[RW0_addr] <= RW0_wdata[78];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[79] & RW0_wmode)
+-      Memory[RW0_addr][32'h4F +: 1] <= RW0_wdata[79];
++      Memory_bit_79[RW0_addr] <= RW0_wdata[79];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[80] & RW0_wmode)
+-      Memory[RW0_addr][32'h50 +: 1] <= RW0_wdata[80];
++      Memory_bit_80[RW0_addr] <= RW0_wdata[80];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[81] & RW0_wmode)
+-      Memory[RW0_addr][32'h51 +: 1] <= RW0_wdata[81];
++      Memory_bit_81[RW0_addr] <= RW0_wdata[81];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[82] & RW0_wmode)
+-      Memory[RW0_addr][32'h52 +: 1] <= RW0_wdata[82];
++      Memory_bit_82[RW0_addr] <= RW0_wdata[82];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[83] & RW0_wmode)
+-      Memory[RW0_addr][32'h53 +: 1] <= RW0_wdata[83];
++      Memory_bit_83[RW0_addr] <= RW0_wdata[83];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[84] & RW0_wmode)
+-      Memory[RW0_addr][32'h54 +: 1] <= RW0_wdata[84];
++      Memory_bit_84[RW0_addr] <= RW0_wdata[84];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[85] & RW0_wmode)
+-      Memory[RW0_addr][32'h55 +: 1] <= RW0_wdata[85];
++      Memory_bit_85[RW0_addr] <= RW0_wdata[85];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[86] & RW0_wmode)
+-      Memory[RW0_addr][32'h56 +: 1] <= RW0_wdata[86];
++      Memory_bit_86[RW0_addr] <= RW0_wdata[86];
++  end
++  always @(posedge RW0_clk) begin
+     if (RW0_en & RW0_wmask[87] & RW0_wmode)
+-      Memory[RW0_addr][32'h57 +: 1] <= RW0_wdata[87];
+-  end // always @(posedge)
++      Memory_bit_87[RW0_addr] <= RW0_wdata[87];
++  end
+   `ifdef ENABLE_INITIAL_MEM_
+     `ifdef RANDOMIZE_REG_INIT
+       reg [31:0] _RANDOM;
+@@ -263,7 +528,94 @@
+           for (logic [6:0] j = 7'h0; j < 7'h60; j += 7'h20) begin
+             _RANDOM_MEM[j +: 32] = `RANDOM;
+           end
+-          Memory[i[7:0]] = _RANDOM_MEM[87:0];
++          Memory_bit_0[i[7:0]] = _RANDOM_MEM[0];
++          Memory_bit_1[i[7:0]] = _RANDOM_MEM[1];
++          Memory_bit_2[i[7:0]] = _RANDOM_MEM[2];
++          Memory_bit_3[i[7:0]] = _RANDOM_MEM[3];
++          Memory_bit_4[i[7:0]] = _RANDOM_MEM[4];
++          Memory_bit_5[i[7:0]] = _RANDOM_MEM[5];
++          Memory_bit_6[i[7:0]] = _RANDOM_MEM[6];
++          Memory_bit_7[i[7:0]] = _RANDOM_MEM[7];
++          Memory_bit_8[i[7:0]] = _RANDOM_MEM[8];
++          Memory_bit_9[i[7:0]] = _RANDOM_MEM[9];
++          Memory_bit_10[i[7:0]] = _RANDOM_MEM[10];
++          Memory_bit_11[i[7:0]] = _RANDOM_MEM[11];
++          Memory_bit_12[i[7:0]] = _RANDOM_MEM[12];
++          Memory_bit_13[i[7:0]] = _RANDOM_MEM[13];
++          Memory_bit_14[i[7:0]] = _RANDOM_MEM[14];
++          Memory_bit_15[i[7:0]] = _RANDOM_MEM[15];
++          Memory_bit_16[i[7:0]] = _RANDOM_MEM[16];
++          Memory_bit_17[i[7:0]] = _RANDOM_MEM[17];
++          Memory_bit_18[i[7:0]] = _RANDOM_MEM[18];
++          Memory_bit_19[i[7:0]] = _RANDOM_MEM[19];
++          Memory_bit_20[i[7:0]] = _RANDOM_MEM[20];
++          Memory_bit_21[i[7:0]] = _RANDOM_MEM[21];
++          Memory_bit_22[i[7:0]] = _RANDOM_MEM[22];
++          Memory_bit_23[i[7:0]] = _RANDOM_MEM[23];
++          Memory_bit_24[i[7:0]] = _RANDOM_MEM[24];
++          Memory_bit_25[i[7:0]] = _RANDOM_MEM[25];
++          Memory_bit_26[i[7:0]] = _RANDOM_MEM[26];
++          Memory_bit_27[i[7:0]] = _RANDOM_MEM[27];
++          Memory_bit_28[i[7:0]] = _RANDOM_MEM[28];
++          Memory_bit_29[i[7:0]] = _RANDOM_MEM[29];
++          Memory_bit_30[i[7:0]] = _RANDOM_MEM[30];
++          Memory_bit_31[i[7:0]] = _RANDOM_MEM[31];
++          Memory_bit_32[i[7:0]] = _RANDOM_MEM[32];
++          Memory_bit_33[i[7:0]] = _RANDOM_MEM[33];
++          Memory_bit_34[i[7:0]] = _RANDOM_MEM[34];
++          Memory_bit_35[i[7:0]] = _RANDOM_MEM[35];
++          Memory_bit_36[i[7:0]] = _RANDOM_MEM[36];
++          Memory_bit_37[i[7:0]] = _RANDOM_MEM[37];
++          Memory_bit_38[i[7:0]] = _RANDOM_MEM[38];
++          Memory_bit_39[i[7:0]] = _RANDOM_MEM[39];
++          Memory_bit_40[i[7:0]] = _RANDOM_MEM[40];
++          Memory_bit_41[i[7:0]] = _RANDOM_MEM[41];
++          Memory_bit_42[i[7:0]] = _RANDOM_MEM[42];
++          Memory_bit_43[i[7:0]] = _RANDOM_MEM[43];
++          Memory_bit_44[i[7:0]] = _RANDOM_MEM[44];
++          Memory_bit_45[i[7:0]] = _RANDOM_MEM[45];
++          Memory_bit_46[i[7:0]] = _RANDOM_MEM[46];
++          Memory_bit_47[i[7:0]] = _RANDOM_MEM[47];
++          Memory_bit_48[i[7:0]] = _RANDOM_MEM[48];
++          Memory_bit_49[i[7:0]] = _RANDOM_MEM[49];
++          Memory_bit_50[i[7:0]] = _RANDOM_MEM[50];
++          Memory_bit_51[i[7:0]] = _RANDOM_MEM[51];
++          Memory_bit_52[i[7:0]] = _RANDOM_MEM[52];
++          Memory_bit_53[i[7:0]] = _RANDOM_MEM[53];
++          Memory_bit_54[i[7:0]] = _RANDOM_MEM[54];
++          Memory_bit_55[i[7:0]] = _RANDOM_MEM[55];
++          Memory_bit_56[i[7:0]] = _RANDOM_MEM[56];
++          Memory_bit_57[i[7:0]] = _RANDOM_MEM[57];
++          Memory_bit_58[i[7:0]] = _RANDOM_MEM[58];
++          Memory_bit_59[i[7:0]] = _RANDOM_MEM[59];
++          Memory_bit_60[i[7:0]] = _RANDOM_MEM[60];
++          Memory_bit_61[i[7:0]] = _RANDOM_MEM[61];
++          Memory_bit_62[i[7:0]] = _RANDOM_MEM[62];
++          Memory_bit_63[i[7:0]] = _RANDOM_MEM[63];
++          Memory_bit_64[i[7:0]] = _RANDOM_MEM[64];
++          Memory_bit_65[i[7:0]] = _RANDOM_MEM[65];
++          Memory_bit_66[i[7:0]] = _RANDOM_MEM[66];
++          Memory_bit_67[i[7:0]] = _RANDOM_MEM[67];
++          Memory_bit_68[i[7:0]] = _RANDOM_MEM[68];
++          Memory_bit_69[i[7:0]] = _RANDOM_MEM[69];
++          Memory_bit_70[i[7:0]] = _RANDOM_MEM[70];
++          Memory_bit_71[i[7:0]] = _RANDOM_MEM[71];
++          Memory_bit_72[i[7:0]] = _RANDOM_MEM[72];
++          Memory_bit_73[i[7:0]] = _RANDOM_MEM[73];
++          Memory_bit_74[i[7:0]] = _RANDOM_MEM[74];
++          Memory_bit_75[i[7:0]] = _RANDOM_MEM[75];
++          Memory_bit_76[i[7:0]] = _RANDOM_MEM[76];
++          Memory_bit_77[i[7:0]] = _RANDOM_MEM[77];
++          Memory_bit_78[i[7:0]] = _RANDOM_MEM[78];
++          Memory_bit_79[i[7:0]] = _RANDOM_MEM[79];
++          Memory_bit_80[i[7:0]] = _RANDOM_MEM[80];
++          Memory_bit_81[i[7:0]] = _RANDOM_MEM[81];
++          Memory_bit_82[i[7:0]] = _RANDOM_MEM[82];
++          Memory_bit_83[i[7:0]] = _RANDOM_MEM[83];
++          Memory_bit_84[i[7:0]] = _RANDOM_MEM[84];
++          Memory_bit_85[i[7:0]] = _RANDOM_MEM[85];
++          Memory_bit_86[i[7:0]] = _RANDOM_MEM[86];
++          Memory_bit_87[i[7:0]] = _RANDOM_MEM[87];
+         end
+       `endif // RANDOMIZE_MEM_INIT
+       `ifdef RANDOMIZE_REG_INIT
+@@ -273,6 +625,94 @@
+       `endif // RANDOMIZE_REG_INIT
+     end // initial
+   `endif // ENABLE_INITIAL_MEM_
+-  assign RW0_rdata = Memory[_RW0_raddr_d0];
++  assign RW0_rdata[0] = Memory_bit_0[_RW0_raddr_d0];
++  assign RW0_rdata[1] = Memory_bit_1[_RW0_raddr_d0];
++  assign RW0_rdata[2] = Memory_bit_2[_RW0_raddr_d0];
++  assign RW0_rdata[3] = Memory_bit_3[_RW0_raddr_d0];
++  assign RW0_rdata[4] = Memory_bit_4[_RW0_raddr_d0];
++  assign RW0_rdata[5] = Memory_bit_5[_RW0_raddr_d0];
++  assign RW0_rdata[6] = Memory_bit_6[_RW0_raddr_d0];
++  assign RW0_rdata[7] = Memory_bit_7[_RW0_raddr_d0];
++  assign RW0_rdata[8] = Memory_bit_8[_RW0_raddr_d0];
++  assign RW0_rdata[9] = Memory_bit_9[_RW0_raddr_d0];
++  assign RW0_rdata[10] = Memory_bit_10[_RW0_raddr_d0];
++  assign RW0_rdata[11] = Memory_bit_11[_RW0_raddr_d0];
++  assign RW0_rdata[12] = Memory_bit_12[_RW0_raddr_d0];
++  assign RW0_rdata[13] = Memory_bit_13[_RW0_raddr_d0];
++  assign RW0_rdata[14] = Memory_bit_14[_RW0_raddr_d0];
++  assign RW0_rdata[15] = Memory_bit_15[_RW0_raddr_d0];
++  assign RW0_rdata[16] = Memory_bit_16[_RW0_raddr_d0];
++  assign RW0_rdata[17] = Memory_bit_17[_RW0_raddr_d0];
++  assign RW0_rdata[18] = Memory_bit_18[_RW0_raddr_d0];
++  assign RW0_rdata[19] = Memory_bit_19[_RW0_raddr_d0];
++  assign RW0_rdata[20] = Memory_bit_20[_RW0_raddr_d0];
++  assign RW0_rdata[21] = Memory_bit_21[_RW0_raddr_d0];
++  assign RW0_rdata[22] = Memory_bit_22[_RW0_raddr_d0];
++  assign RW0_rdata[23] = Memory_bit_23[_RW0_raddr_d0];
++  assign RW0_rdata[24] = Memory_bit_24[_RW0_raddr_d0];
++  assign RW0_rdata[25] = Memory_bit_25[_RW0_raddr_d0];
++  assign RW0_rdata[26] = Memory_bit_26[_RW0_raddr_d0];
++  assign RW0_rdata[27] = Memory_bit_27[_RW0_raddr_d0];
++  assign RW0_rdata[28] = Memory_bit_28[_RW0_raddr_d0];
++  assign RW0_rdata[29] = Memory_bit_29[_RW0_raddr_d0];
++  assign RW0_rdata[30] = Memory_bit_30[_RW0_raddr_d0];
++  assign RW0_rdata[31] = Memory_bit_31[_RW0_raddr_d0];
++  assign RW0_rdata[32] = Memory_bit_32[_RW0_raddr_d0];
++  assign RW0_rdata[33] = Memory_bit_33[_RW0_raddr_d0];
++  assign RW0_rdata[34] = Memory_bit_34[_RW0_raddr_d0];
++  assign RW0_rdata[35] = Memory_bit_35[_RW0_raddr_d0];
++  assign RW0_rdata[36] = Memory_bit_36[_RW0_raddr_d0];
++  assign RW0_rdata[37] = Memory_bit_37[_RW0_raddr_d0];
++  assign RW0_rdata[38] = Memory_bit_38[_RW0_raddr_d0];
++  assign RW0_rdata[39] = Memory_bit_39[_RW0_raddr_d0];
++  assign RW0_rdata[40] = Memory_bit_40[_RW0_raddr_d0];
++  assign RW0_rdata[41] = Memory_bit_41[_RW0_raddr_d0];
++  assign RW0_rdata[42] = Memory_bit_42[_RW0_raddr_d0];
++  assign RW0_rdata[43] = Memory_bit_43[_RW0_raddr_d0];
++  assign RW0_rdata[44] = Memory_bit_44[_RW0_raddr_d0];
++  assign RW0_rdata[45] = Memory_bit_45[_RW0_raddr_d0];
++  assign RW0_rdata[46] = Memory_bit_46[_RW0_raddr_d0];
++  assign RW0_rdata[47] = Memory_bit_47[_RW0_raddr_d0];
++  assign RW0_rdata[48] = Memory_bit_48[_RW0_raddr_d0];
++  assign RW0_rdata[49] = Memory_bit_49[_RW0_raddr_d0];
++  assign RW0_rdata[50] = Memory_bit_50[_RW0_raddr_d0];
++  assign RW0_rdata[51] = Memory_bit_51[_RW0_raddr_d0];
++  assign RW0_rdata[52] = Memory_bit_52[_RW0_raddr_d0];
++  assign RW0_rdata[53] = Memory_bit_53[_RW0_raddr_d0];
++  assign RW0_rdata[54] = Memory_bit_54[_RW0_raddr_d0];
++  assign RW0_rdata[55] = Memory_bit_55[_RW0_raddr_d0];
++  assign RW0_rdata[56] = Memory_bit_56[_RW0_raddr_d0];
++  assign RW0_rdata[57] = Memory_bit_57[_RW0_raddr_d0];
++  assign RW0_rdata[58] = Memory_bit_58[_RW0_raddr_d0];
++  assign RW0_rdata[59] = Memory_bit_59[_RW0_raddr_d0];
++  assign RW0_rdata[60] = Memory_bit_60[_RW0_raddr_d0];
++  assign RW0_rdata[61] = Memory_bit_61[_RW0_raddr_d0];
++  assign RW0_rdata[62] = Memory_bit_62[_RW0_raddr_d0];
++  assign RW0_rdata[63] = Memory_bit_63[_RW0_raddr_d0];
++  assign RW0_rdata[64] = Memory_bit_64[_RW0_raddr_d0];
++  assign RW0_rdata[65] = Memory_bit_65[_RW0_raddr_d0];
++  assign RW0_rdata[66] = Memory_bit_66[_RW0_raddr_d0];
++  assign RW0_rdata[67] = Memory_bit_67[_RW0_raddr_d0];
++  assign RW0_rdata[68] = Memory_bit_68[_RW0_raddr_d0];
++  assign RW0_rdata[69] = Memory_bit_69[_RW0_raddr_d0];
++  assign RW0_rdata[70] = Memory_bit_70[_RW0_raddr_d0];
++  assign RW0_rdata[71] = Memory_bit_71[_RW0_raddr_d0];
++  assign RW0_rdata[72] = Memory_bit_72[_RW0_raddr_d0];
++  assign RW0_rdata[73] = Memory_bit_73[_RW0_raddr_d0];
++  assign RW0_rdata[74] = Memory_bit_74[_RW0_raddr_d0];
++  assign RW0_rdata[75] = Memory_bit_75[_RW0_raddr_d0];
++  assign RW0_rdata[76] = Memory_bit_76[_RW0_raddr_d0];
++  assign RW0_rdata[77] = Memory_bit_77[_RW0_raddr_d0];
++  assign RW0_rdata[78] = Memory_bit_78[_RW0_raddr_d0];
++  assign RW0_rdata[79] = Memory_bit_79[_RW0_raddr_d0];
++  assign RW0_rdata[80] = Memory_bit_80[_RW0_raddr_d0];
++  assign RW0_rdata[81] = Memory_bit_81[_RW0_raddr_d0];
++  assign RW0_rdata[82] = Memory_bit_82[_RW0_raddr_d0];
++  assign RW0_rdata[83] = Memory_bit_83[_RW0_raddr_d0];
++  assign RW0_rdata[84] = Memory_bit_84[_RW0_raddr_d0];
++  assign RW0_rdata[85] = Memory_bit_85[_RW0_raddr_d0];
++  assign RW0_rdata[86] = Memory_bit_86[_RW0_raddr_d0];
++  assign RW0_rdata[87] = Memory_bit_87[_RW0_raddr_d0];
++
+ endmodule
+ 

@@ -159,7 +159,7 @@ object Extensions {
 
   case object XSTrap extends UnprivExt(Seq(XSTrapType), tableXSTrap)
 
-  def extensions(implicit p: Parameters): Seq[ExtBase] = Seq(
+  def extensions(implicit p: Parameters): Seq[ExtBase] = (Seq(
     I, M, A, F, D, Zicsr,
     Sdext, Smrnmi, System, S, Svinval,
     Za64rs, Zabha, Zacas, ZacasZabha, Zawrs,
@@ -173,7 +173,7 @@ object Extensions {
     Zifencei, Zimop, Zknd, Zkne, Zknh, Zksed, Zksh,
     // Zcb, Zcmop,
     ZfaF, ZfaD, ZfaZfh, Zfh, Zfhmin, ZfhminD,
-  ) ++ Option.when(p(XSCoreParamsKey).HasMptCheck && !p(XSCoreParamsKey).HasBitmapCheck)(Smmtt).toSeq
+  ) ++ Option.when(p(XSCoreParamsKey).HasMptCheck && !p(XSCoreParamsKey).HasBitmapCheck)(Smmtt).toSeq).filter(ext => p(XSCoreParamsKey).HasVPU || !Set[ExtBase](V, Zvbb, Zvknha).contains(ext))
 
   trait HasInst { self: ExtBase =>
     val types: Seq[InstType]

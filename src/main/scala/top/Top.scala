@@ -93,6 +93,11 @@ class XSTop()(implicit p: Parameters) extends BaseXSSoc()
   with HasZhuJiangAXI4Bridge
 {
   private val useExternalLLC = p(UseExternalLLCKey)
+  private val cachelessHome = p(EnableCachelessCHIHome)
+  require(!cachelessHome || (isOpenLLC && !useExternalLLC && NumCores == 1),
+    "Cacheless CHI home requires one OpenLLC-protocol L2 requester and no external LLC")
+  require(!cachelessHome || soc.OpenLLCParamsOpt.isEmpty,
+    "Cacheless CHI mode must not instantiate an L3 cache")
   require(!useExternalLLC || isOpenLLC, "External LLC requires LLC=OpenLLC")
 
   val nocMisc = Some(LazyModule(new MemMisc()))
@@ -117,7 +122,9 @@ class XSTop()(implicit p: Parameters) extends BaseXSSoc()
     LazyModule(new OpenNCB()(p.alter((site, here, up) => {
       case NCBParametersKey => new NCBParameters(
         outstandingDepth    = 64,
-        axiMasterOrder      = EnumAXIMasterOrder.WriteAddress,
+        axiMasterOrder      = if (cachelessHome) EnumAXIMasterOrder.None else EnumAXIMasterOrder.WriteAddress,
+        writeCompPreferSeperate = cachelessHome,
+        acceptMemAttrDevice = cachelessHome,
         readCompDMT         = false,
         writeCancelable     = false,
         writeNoError        = true,
@@ -309,6 +316,7 @@ class XSTop()(implicit p: Parameters) extends BaseXSSoc()
       val cacheable_check = new TLPMAIO()
       val riscv_wfi = Output(Vec(NumCores, Bool()))
       val riscv_critical_error = Output(Vec(NumCores, Bool()))
+      val fpga_debug = Option.when(debugOpts.FPGAPlatform)(Output(new xiangshan.FpgaRetireDebug(2 * tiles.head.CommitWidth)))
       val riscv_rst_vec = Input(Vec(NumCores, UInt(soc.PAddrBits.W)))
       val riscv_rst_mtvec = Option.when(tiles.exists(_.enableResetMtvec))(Input(Vec(NumCores, UInt(soc.PAddrBits.W))))
       val traceCoreInterface = Vec(NumCores, new Bundle {
@@ -332,7 +340,7 @@ class XSTop()(implicit p: Parameters) extends BaseXSSoc()
 
     val reset_sync = withClockAndReset(io.clock, io.reset) { ResetGen() }
     val jtag_reset_sync = withClockAndReset(io.systemjtag.jtag.TCK, io.systemjtag.reset) { ResetGen() }
-    val chi_openllc_opt = Option.when(isOpenLLC && !useExternalLLC) {
+    val chi_openllc_opt = Option.when(isOpenLLC && !useExternalLLC && !cachelessHome) {
       withClockAndReset(io.clock, io.reset) {
         Module(new OpenLLC()(p.alter((site, here, up) => {
           case OpenLLCParamKey => soc.OpenLLCParamsOpt.get.copy(
@@ -340,6 +348,19 @@ class XSTop()(implicit p: Parameters) extends BaseXSSoc()
             FPGAPlatform = debugOpts.FPGAPlatform
           )
         })))
+      }
+    }
+    val chi_cachelessHome_opt = Option.when(cachelessHome) {
+      withClockAndReset(io.clock, io.reset) {
+        val l2 = tiles.head.L2CacheParamsOpt.get
+        val cacheTransactions = tiles.head.L2NBanks * l2.mshrs
+        require(l2.supportSeparateWriteCompletion,
+          "Cacheless home needs DBID credit distinct from memory write completion")
+        Module(new CachelessCHIHome(CachelessCHIHomeParams(
+          ordinaryEntries = cacheTransactions + l2.mmioBridgeSize,
+          releaseEntries = cacheTransactions,
+          downstreamEntries = 64
+        )))
       }
     }
     chi_extllc_opt.foreach { externalLLC =>
@@ -457,6 +478,10 @@ class XSTop()(implicit p: Parameters) extends BaseXSSoc()
        clintTime := misc.module.clintTime
     }
 
+    // Fan out the single coherent PL0 sample to the SoC-side TIMER and
+    // SYSCNT readback.  The external 176-port contract is unchanged.
+    misc.module.timeSample.foreach(_ := clintTime)
+
     for ((core, i) <- core_with_l2.zipWithIndex) {
       core.module.io.hartId := i.U
       core.module.io.msiInfo.valid := imsic_bus_tops(i).module.msiio.vld_req
@@ -472,6 +497,7 @@ class XSTop()(implicit p: Parameters) extends BaseXSSoc()
       core.module.io.clintTime := clintTime
       io.riscv_wfi(i) := core.module.io.cpu_wfi
       io.riscv_critical_error(i) := core.module.io.cpu_crtical_error
+      io.fpga_debug.zip(core.module.io.fpga_debug).foreach { case (o, in) => require(NumCores == 1); o := in }
       // trace Interface
       val traceInterface = core.module.io.traceCoreInterface
       traceInterface.fromEncoder := io.traceCoreInterface(i).fromEncoder
@@ -519,10 +545,17 @@ class XSTop()(implicit p: Parameters) extends BaseXSSoc()
             Map(mmioRouteId -> mmioLogger.io.up, llcRouteId -> llcLogger.io.up)
           )
           chi_mmioBridge_opt(i).get.module.io.chi.connect(mmioLogger.io.down)
-          val llcRN = chi_openllc_opt.get.io.rn(i)
-          llcRN <> llcLogger.io.down
-          require(llcLogger.io.down.getWidth == llcRN.getWidth)
+          val homeRN = if (cachelessHome) chi_cachelessHome_opt.get.io.rn else chi_openllc_opt.get.io.rn(i)
+          homeRN <> llcLogger.io.down
+          require(llcLogger.io.down.getWidth == homeRN.getWidth)
           require(coreCHI.getWidth == llcLogger.io.up.getWidth)
+        }
+        chi_cachelessHome_opt.foreach { home =>
+          val memLogger = CHILogger("CACHELESS_MEM", true)
+          home.io.sn.connect(memLogger.io.up)
+          chi_llcBridge_opt.get.module.io.chi.connect(memLogger.io.down)
+          home.io.nodeID := llcRouteId.U
+          home.io.snNodeID := (llcRouteId + 1).U
         }
         chi_openllc_opt.foreach { openLLC =>
           val memLogger = CHILogger(s"LLC_MEM", true)

@@ -107,9 +107,9 @@ class RobImp(override val wrapper: Rob)(implicit p: Parameters, params: BackendP
   val lastWalkPtr = Reg(new RobPtr)
   val allowEnqueue = RegInit(true.B)
   val allowEnqueueForDispatch = RegInit(true.B)
-  val vecExcpInfo = RegInit(ValidIO(new VecExcpInfo).Lit(
+  val vecExcpInfo = if (HasVPU) RegInit(ValidIO(new VecExcpInfo).Lit(
     _.valid -> false.B,
-  ))
+  )) else WireDefault(0.U.asTypeOf(ValidIO(new VecExcpInfo)))
 
   /**
    * Enqueue (from dispatch)
@@ -316,6 +316,9 @@ class RobImp(override val wrapper: Rob)(implicit p: Parameters, params: BackendP
 
   // Per-slot copy of the full enqueue uop for debug and difftest.
   val debug_microOp = Reg(Vec(RobSize, Vec(2, new EnqRobUop)))
+  val fpgaMeta = Option.when(env.FPGAPlatform)(Reg(Vec(RobSize, Vec(2, new Bundle {
+    val pc = UInt(VAddrBits.W); val instr = UInt(32.W); val isRVC = Bool(); val count = UInt(8.W)
+  }))))
   val debug_lqIdx = Reg(Vec(RobSize, Vec(2, new LqPtr)))
   val debug_sqIdx = Reg(Vec(RobSize, Vec(2, new SqPtr)))
   val debug_exuData = Reg(Vec(RobSize, Vec(2, UInt(XLEN.W))))
@@ -507,6 +510,12 @@ class RobImp(override val wrapper: Rob)(implicit p: Parameters, params: BackendP
         slotUopBuf(enqIndex)(subIndex).fuType := enqUop.fuType
         slotUopBuf(enqIndex)(subIndex).fuOpType := enqUop.fuOpType
         debug_microOp(enqIndex)(subIndex) := enqUop
+        fpgaMeta.foreach { m =>
+          m(enqIndex)(subIndex).pc := enqUop.fpgaPc.get
+          m(enqIndex)(subIndex).instr := enqUop.fpgaInstr.get
+          m(enqIndex)(subIndex).isRVC := enqUop.isRVC
+          m(enqIndex)(subIndex).count := enqUop.fpgaInstrCount.get
+        }
         debug_microOp(enqIndex)(subIndex).debug.foreach { debug =>
           debug.perfDebugInfo.dispatchTime := timer
           debug.perfDebugInfo.enqRsTime := timer
@@ -994,6 +1003,7 @@ class RobImp(override val wrapper: Rob)(implicit p: Parameters, params: BackendP
 
   val resetVstart = dirtyVs && !in.vstartIsZero
 
+  if (HasVPU) {
   vecExcpInfo.valid := exceptionHappen && !intrEnable && exceptionDataRead.bits.vstartEn && exceptionDataRead.bits.isVecLoad && !exceptionDataRead.bits.isEnqExcp
   when (exceptionHappen) {
     vecExcpInfo.bits.nf := exceptionDataRead.bits.nf
@@ -1007,6 +1017,7 @@ class RobImp(override val wrapper: Rob)(implicit p: Parameters, params: BackendP
     vecExcpInfo.bits.vstart := exceptionDataRead.bits.vstart
   }
 
+  }
   out.csr.vstart.valid := RegNext(Mux(exceptionHappen && deqHasException, exceptionDataRead.bits.vstartEn, resetVstart))
   out.csr.vstart.bits := RegNext(Mux(exceptionHappen && deqHasException, exceptionDataRead.bits.vstart, 0.U))
 
@@ -2033,7 +2044,7 @@ class RobImp(override val wrapper: Rob)(implicit p: Parameters, params: BackendP
     }
   }
 
-  val debug_VecOtherPdest = RegInit(VecInit.fill(RobSize)(VecInit.fill(8)(0.U(PhyRegIdxWidth.W))))
+  val debug_VecOtherPdest = if (HasVPU && (env.EnableDifftest || env.FullBasicDiff)) RegInit(VecInit.fill(RobSize)(VecInit.fill(8)(0.U(PhyRegIdxWidth.W)))) else VecInit.fill(RobSize)(VecInit.fill(8)(0.U(PhyRegIdxWidth.W)))
 
   // topdown
   val notIssue = !debug_lsIssue(deqPtr.value)
@@ -2194,6 +2205,52 @@ class RobImp(override val wrapper: Rob)(implicit p: Parameters, params: BackendP
         robHeadIssueCancel                  -> cancelStallReason         ,
       ))
     }
+  }
+
+  // Synthesizable FPGA observation, independent of difftest/shadow RAT.
+  out.fpga_debug.foreach { tap =>
+    val lanes = 2 * CommitWidth
+    val valid = Wire(Vec(lanes, Bool()))
+    val pc = Wire(Vec(lanes, UInt(64.W)))
+    val inst = Wire(Vec(lanes, UInt(32.W)))
+    val rvc = Wire(Vec(lanes, Bool()))
+    val size = Wire(Vec(lanes, UInt(8.W)))
+    val ordinal = Wire(Vec(lanes, UInt(64.W)))
+    val retired = RegInit(0.U(64.W))
+    val cycles = RegInit(0.U(64.W))
+    cycles := cycles + 1.U
+    val metadata = fpgaMeta.get
+    for (i <- 0 until CommitWidth) {
+      // Share the address decode across both halves and every field of this entry.
+      val entrySelect = metadata.indices.map(index => deqPtrVec(i).value === index.U)
+      val entry = Mux1H(entrySelect, metadata.toSeq)
+      for (j <- 0 until 2) {
+        val lane = 2 * i + j
+        val meta = entry(j)
+        valid(lane) := out.commits.isCommit && commitSlotValid(lane)
+        pc(lane) := SignExt(meta.pc, 64)
+        inst(lane) := meta.instr
+        rvc(lane) := meta.isRVC
+        val count = meta.count
+        size(lane) := Mux(valid(lane), count, 0.U)
+        ordinal(lane) := retired + size.take(lane).foldLeft(0.U(64.W))(_ + _)
+        when(valid(lane)) {
+          assert(count =/= 0.U)
+          val functionalCount = if (j == 0) Mux(CompressType.isNORMAL(out.commits.info(i).entryPairType), instrSizeCommit(i), formerInstrCntCommit(i)) else latterInstrCntCommit(i)
+          assert(count === functionalCount, "FPGA retirement group count disagrees with functional ROB commit count")
+        }
+      }
+    }
+    retired := retired + size.reduce(_ +& _)
+    tap.commit_valid := valid.asUInt
+    tap.commit_pc := pc.asUInt
+    tap.commit_inst := inst.asUInt
+    tap.commit_is_rvc := rvc.asUInt
+    tap.commit_size := size.asUInt
+    tap.commit_ordinal := ordinal.asUInt
+    tap.cycle := cycles
+    tap.cpu_reset := reset.asBool
+    tap.critical_error := false.B
   }
 
   //difftest signals
@@ -2528,6 +2585,7 @@ object Rob {
   }
 
   class Out(params: BackendParams)(implicit p: Parameters) extends XSBundle {
+    val fpga_debug = Option.when(env.FPGAPlatform)(Output(new FpgaRetireDebug(2 * CommitWidth)))
     // ROB occupancy.
     val robFull = Output(Bool())
 

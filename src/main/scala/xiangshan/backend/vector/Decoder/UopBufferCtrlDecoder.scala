@@ -267,7 +267,7 @@ object UopBufferCtrlDecoderUtil extends HasVectorSettings {
     override def genTable(op: UopNumWithChannelUopNum): BitPat = {
       val uopBufferCount = op.p1.num
       val channelUopNums = op.p2.uopNumSeq
-      require(uopBufferCount + channelUopNums.sum >= 8 || channelUopNums.last == 0)
+      require(uopBufferCount + channelUopNums.sum >= uopWidth || channelUopNums.last == 0)
       val uopValids = Seq.tabulate(uopWidth) { case i =>
         i < uopBufferCount + channelUopNums.sum
       }

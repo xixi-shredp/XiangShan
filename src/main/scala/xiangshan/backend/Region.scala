@@ -36,6 +36,11 @@ import xiangshan.backend.issue.EntryBundles.RespType
 import xiangshan.backend.issue._
 import difftest.plugin.topdown.TopdownIQInfoCollect
 
+/** The same store dispatch must reach both scalar queues before it can advance. */
+object StoreDispatchReady {
+  def apply(staReady: Bool, stdReady: Bool, vstdReady: => Bool, hasVPU: Boolean): Bool =
+    staReady && stdReady && (if (hasVPU) vstdReady else true.B)
+}
 
 class Region(val params: SchdBlockParams)(implicit p: Parameters) extends XSModule with HasCriticalErrors {
   val io = IO(new RegionIO(params))
@@ -276,7 +281,9 @@ class Region(val params: SchdBlockParams)(implicit p: Parameters) extends XSModu
   val stdReady = stDataIQs.map(_.io.enq.head.ready)
   val vstdReady = io.toVecRegionVStd.map(_.map(_.head.ready))
   staIdx.zipWithIndex.map { case (sta, i) =>
-    io.fromDispatch(sta).map(_.ready := staReady(i) && stdReady(i) && vstdReady.get(i))
+    // Scalar stores still enqueue STA and STD when the vector region is absent.
+    // Its inert VSTD interface cannot participate in their backpressure.
+    io.fromDispatch(sta).map(_.ready := StoreDispatchReady(staReady(i), stdReady(i), vstdReady.get(i), HasVPU))
   }
   val staFromDispatch = staIdx.map(x => io.fromDispatch(x)).flatten
   staEnqs.zip(staFromDispatch).map { case (sink, source) =>
@@ -303,6 +310,7 @@ class Region(val params: SchdBlockParams)(implicit p: Parameters) extends XSModu
     stdIQEnq.bits.useRegCache(0) := staIQEnq.bits.useRegCache(stdIdx)
     stdIQEnq.bits.regCacheIdx(0) := staIQEnq.bits.regCacheIdx(stdIdx)
   }
+  if (HasVPU) {
   vstdEnqs.foreach(_ zip staFromDispatch foreach { case (vstdEnq, staEnq) =>
     vstdEnq.valid := staEnq.valid && Mux1H(Seq(
       FuType.isStore(staEnq.bits.fuType) -> LSUOpType.isVecMemContinousOp(staEnq.bits.fuOpType),
@@ -332,6 +340,10 @@ class Region(val params: SchdBlockParams)(implicit p: Parameters) extends XSModu
     vstdEnq.bits.regCacheIdx := 0.U.asTypeOf(vstdEnq.bits.regCacheIdx)
     vstdEnq.bits.isDropAmocasSta := false.B
   })
+
+  } else {
+    vstdEnqs.foreach(_.foreach { e => e.valid := false.B; e.bits := 0.U.asTypeOf(e.bits) })
+  }
 
   // Connect each replace RCIdx to IQ
   if (params.needWriteRegCache) {
@@ -444,8 +456,8 @@ class Region(val params: SchdBlockParams)(implicit p: Parameters) extends XSModu
     issueQueues.zipWithIndex.foreach { case (iq, i) =>
       iq.io.wbBusyTableRead := wbFuBusyTable.io.out.intRespRead(i)
     }
-    io.vlWriteBackInfoOut.vlFromIntIsZero := exuBlock.io.vlIsZero.get
-    io.vlWriteBackInfoOut.vlFromIntIsVlmax := exuBlock.io.vlIsVlmax.get
+    io.vlWriteBackInfoOut.vlFromIntIsZero := (if (HasVPU) exuBlock.io.vlIsZero.get else false.B)
+    io.vlWriteBackInfoOut.vlFromIntIsVlmax := (if (HasVPU) exuBlock.io.vlIsVlmax.get else false.B)
     io.cross.I2FWakeupOut.get := exuBlock.io.cross.I2FWakeupOut.get
     io.cross.I2FDataOut.get   := exuBlock.io.cross.I2FDataOut.get
     exuBlock.io.cross.F2IDataIn.get := io.cross.F2IDataIn.get
@@ -466,7 +478,7 @@ class Region(val params: SchdBlockParams)(implicit p: Parameters) extends XSModu
       sink.valid := source.valid
       sink.bits := source.bits
     }
-    io.vtype.get := exuBlock.io.vtype.get
+    io.vtype.zip(exuBlock.io.vtype).foreach { case (o, i) => o := i }
     io.toIntPreg := wbDataPath.io.toIntPreg
     io.fenceio.get <> exuBlock.io.fenceio.get
     io.csrToDecode.get <> exuBlock.io.csrToDecode.get

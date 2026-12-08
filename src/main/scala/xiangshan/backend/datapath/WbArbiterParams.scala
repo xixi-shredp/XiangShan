@@ -17,16 +17,8 @@ case class WbArbiterParams(
 
   def numIn = wbCfgs.length
 
-  def numOut = wbCfgs.head match {
-    case _: WbConfig.IntWB => pregParams.numWrite.getOrElse(backendParams.getWbPortIndices(IntData()).size)
-    case _: WbConfig.FpWB => pregParams.numWrite.getOrElse(backendParams.getWbPortIndices(FpData()).size)
-    case _: WbConfig.VfWB => pregParams.numWrite.getOrElse(backendParams.getWbPortIndices(VecData()).size)
-    case _: WbConfig.V0WB => pregParams.numWrite.getOrElse(backendParams.getWbPortIndices(V0Data()).size)
-    case _: WbConfig.VlWB => pregParams.numWrite.getOrElse(backendParams.getWbPortIndices(VlData()).size)
-    case x =>
-      assert(assertion = false, s"the WbConfig in WbArbiterParams should be either IntWB or FpWB or VfWB or V0WB or VlWB, found ${x.getClass}")
-      0
-  }
+  // Register-file identity exists even when this file has no write ports.
+  def numOut = pregParams.numWrite.getOrElse(backendParams.getWbPortIndices(pregParams.dataCfg).size)
 
   def dataWidth = pregParams.dataCfg.dataWidth
 

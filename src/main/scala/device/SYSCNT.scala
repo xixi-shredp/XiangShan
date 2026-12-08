@@ -42,7 +42,7 @@ object SYSCNTConsts {
   def timeWidth   = 64
 }
 
-case class SYSCNTParams(baseAddress: BigInt = 0x02000000, intStages: Int = 0) {
+case class SYSCNTParams(baseAddress: BigInt = 0x02000000, intStages: Int = 0, useCoherentBusTime: Boolean = false) {
   def address = AddressSet(baseAddress, SYSCNTConsts.size - 1)
 }
 
@@ -80,6 +80,10 @@ class SYSCNT(params: SYSCNTParams, beatBytes: Int)(implicit p: Parameters) exten
       val update_value = Input(UInt(timeWidth.W))
       val stop_en      = Input(Bool())
       val time         = Output(ValidIO(UInt(timeWidth.W)))
+      // One coherent PL0 sample from the existing RTC AsyncQueue.  This is
+      // consumed by the MMIO readback path; io.time remains the RTC-domain
+      // producer used by the queue source.
+      val timeSample   = Option.when(params.useCoherentBusTime)(Flipped(ValidIO(UInt(timeWidth.W))))
     })
     dontTouch(io)
     // increasing time define working on rtc_clock
@@ -153,10 +157,18 @@ class SYSCNT(params: SYSCNTParams, beatBytes: Int)(implicit p: Parameters) exten
     io.time.bits  := time
     io.time.valid := time_en
     // time working on rtc clock is to be synced with bus clock
-    val timeasync    = withClockAndReset(bus_clock, bus_reset)(Module(new TimeAsync()))
-    val time_rpt_bus = timeasync.io.o_time.bits
-
-    timeasync.io.i_time := io.time
+    // Readback uses the same coherent PL0 sample that feeds TIMER/CSR.  The
+    // old level-valid TimeAsync path sampled only a valid transition and
+    // could freeze after startup when io.time.valid stayed high.
+    val time_rpt_bus = if (params.useCoherentBusTime) {
+      withClockAndReset(bus_clock, bus_reset) {
+        RegEnable(io.timeSample.get.bits, 0.U(timeWidth.W), io.timeSample.get.valid)
+      }
+    } else {
+      val timeasync = withClockAndReset(bus_clock, bus_reset)(Module(new TimeAsync()))
+      timeasync.io.i_time := io.time
+      timeasync.io.o_time.bits
+    }
     /* 0000 msip hart 0
      * 0004 msip hart 1
      * 4000 mtimecmp hart 0 lo

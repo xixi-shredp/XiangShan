@@ -37,6 +37,9 @@ class VectorDecodeChannel(
   @public val in = IO(Input(new DecodeChannelInput))
   @public val out = IO(Output(new VecDecodeChannelOutput(maxSplitUopNum)))
 
+  val scalarOnly = !p(XSCoreParamsKey).HasVPU
+  require(!scalarOnly || instSeq.forall(_.isInstanceOf[ScaMultUopInstPattern]),
+    "No-RVV shared split channel must contain only scalar multi-uop patterns")
   val rawInst = in.rawInst
   val sew = in.sew
   val lmul = in.lmul
@@ -110,20 +113,23 @@ class VectorDecodeChannel(
     FrmField,
     FFlagsWenField,
     Src12RevField,
-    VdEew1bField,
-    AlwaysTaField,
+
+
     DirtyVsField,
     CommitTypeField,
-    IsVecMemContinousField,
-    ImmIsSign5b,
-    ImmIsUnsign5b,
-    IsVecIntInstField,
-    IsVecFPField,
-    IsVtypeIgnoreField,
-    IsVstartForceZeroField,
-    IsSrcDstOverlapIgnoreField,
-    IsSrcdstOverlapStrictField,
-  )
+
+
+
+
+
+
+
+
+
+  ) ++ (if (scalarOnly) Seq.empty else Seq(
+    VdEew1bField, AlwaysTaField, IsVecMemContinousField, ImmIsSign5b, ImmIsUnsign5b,
+    IsVecIntInstField, IsVecFPField, IsVtypeIgnoreField, IsVstartForceZeroField,
+    IsSrcDstOverlapIgnoreField, IsSrcdstOverlapStrictField))
 
   // Generate decode tables, using both instruction bits and sew as decode pattern.
   val instSewDecodeFields: Seq[DecodeField[DecodePatternComb2[VecInstPattern, SewPattern], UInt]] = Seq(
@@ -140,12 +146,8 @@ class VectorDecodeChannel(
   val instSewLmulNfDecodeFields = uopInfoFields ++ opcodeFields ++ fuTypeFields ++ Seq(
     NumWbField,
     NumUopField,
-    IllegalField,
     NumUopOhField,
-    WritePartVdField,
-    IsSegmentField,
-    VRegTypesField,
-  )
+  ) ++ (if (scalarOnly) Seq.empty else Seq(IllegalField, WritePartVdField, IsSegmentField, VRegTypesField))
 
   println(s"instPats.length: ${instPats.length}")
   println(s"instSewPats.length: ${instSewPats.length}")
@@ -166,9 +168,9 @@ class VectorDecodeChannel(
   println(s"the width of instSewNfLmulBundle: ${instSewLmulNfBundle.getWidth}")
 
   // Get diffrent decode fields from different decode tables as output
-  val immIsSign5b = instBundle(ImmIsSign5b)
-  val immIsUnsign5b = instBundle(ImmIsUnsign5b)
-  val isVecMemContinous = instBundle(IsVecMemContinousField)
+  val immIsSign5b = if (scalarOnly) false.B else instBundle(ImmIsSign5b)
+  val immIsUnsign5b = if (scalarOnly) false.B else instBundle(ImmIsUnsign5b)
+  val isVecMemContinous = if (scalarOnly) false.B else instBundle(IsVecMemContinousField)
 
   val src1Sel = instSewBundle(Src1SelectField)
   val src2Sel = instSewBundle(Src2SelectField)
@@ -178,9 +180,9 @@ class VectorDecodeChannel(
   val uopInfos = uopInfoFields.map(field => instSewLmulNfBundle(field))
   val opcodes = opcodeFields.map(field => instSewLmulNfBundle(field))
   val fuTypes = fuTypeFields.map(field => instSewLmulNfBundle(field))
-  val uopIllegal = instSewLmulNfBundle(IllegalField)
+  val uopIllegal = if (scalarOnly) false.B else instSewLmulNfBundle(IllegalField)
   val numUopOH = instSewLmulNfBundle(NumUopOhField)
-  val isWritePartVd = instSewLmulNfBundle(WritePartVdField)
+  val isWritePartVd = if (scalarOnly) false.B else instSewLmulNfBundle(WritePartVdField)
 
   // Drive the source register select signals of `SrcSelectModule` from decode table output.
   srcSelectModule.in match {
@@ -194,7 +196,8 @@ class VectorDecodeChannel(
       in.uopNum := numUopOH
   }
 
-  val vecExDecodes = Wire(new VecExceptionDecodes)
+  val (vecException, vdDepElim) = if (!scalarOnly) {
+    val vecExDecodes = Wire(new VecExceptionDecodes)
   vecExDecodes.isIllInst := uopIllegal
   vecExDecodes.isVtypeIgnore := instBundle(IsVtypeIgnoreField)
   vecExDecodes.isVecFPInst := instBundle(IsVecFPField)
@@ -224,7 +227,6 @@ class VectorDecodeChannel(
   dontTouch(vecExceptionGen.out)
 
   val alwaysTa = instBundle(AlwaysTaField)
-  val dirtyVs = instBundle(DirtyVsField)
 
   // TODO: temporarily remove vecOverlapAgnostic from ma/ta for difftest
   val ma = in.ma
@@ -240,6 +242,16 @@ class VectorDecodeChannel(
     (tu && !vm && mu)  -> VdDepElim.IfVlmaxAndMaskOne
   ))
 
+    (vecException, vdDepElim)
+  } else {
+    // ScaMultUopInstPattern is the existing scalar atomic split path. Its
+    // exceptionII was already unconditionally false via IsVecIntInstField.
+    // It has no vector destination, so vector destination dependency is unused.
+    (false.B, VdDepElim.Always)
+  }
+
+  val dirtyVs = instBundle(DirtyVsField)
+
   // Drive output signals
   for (i <- 0 until maxSplitUopNum) {
     out.uop(i).valid := uopInfos(i).valid
@@ -249,13 +261,13 @@ class VectorDecodeChannel(
     out.uop(i).bits.opcode := opcodes(i)
     out.uop(i).bits.src := srcSelectModule.out.src(i)
     out.uop(i).bits.frmRen := instBundle(FrmRenField)
-    out.uop(i).bits.v0Ren := !instFields.VM
+    out.uop(i).bits.v0Ren := (if (scalarOnly) false.B else !instFields.VM)
     out.uop(i).bits.fflagsWen := instBundle(FFlagsWenField)
     out.uop(i).bits.dirtyVs := dirtyVs
     out.uop(i).bits.frm := instBundle(FrmField)
     out.uop(i).bits.uopDepend := false.B // Todo
     out.uop(i).bits.src12Rev := instBundle(Src12RevField)
-    out.uop(i).bits.vdEew1b := instBundle(VdEew1bField)
+    out.uop(i).bits.vdEew1b := (if (scalarOnly) false.B else instBundle(VdEew1bField))
     out.uop(i).bits.numWb := numWb
     out.uop(i).bits.uopIdx := i.U
     out.uop(i).bits.isFirstUop := (i == 0).B
@@ -264,6 +276,7 @@ class VectorDecodeChannel(
     out.uop(i).bits.vdDepElim := vdDepElim
     out.uop(i).bits.isWritePartVd := isWritePartVd
     out.uop(i).bits.isVset := false.B
+    if (!scalarOnly) {
     out.uop(i).bits.selImm.valid := Cat(
       isVecMemContinous,
       immIsUnsign5b,
@@ -287,11 +300,18 @@ class VectorDecodeChannel(
     ))
     out.uop(i).bits.vm := instFields.VM
 
-    out.uop(i).bits.exceptionII := Mux(
+    } else {
+      out.uop(i).bits.selImm.valid := false.B
+      out.uop(i).bits.selImm.bits := 0.U
+      out.uop(i).bits.imm := 0.U
+      out.uop(i).bits.vm := false.B
+    }
+
+    out.uop(i).bits.exceptionII := (if (scalarOnly) false.B else Mux(
       instBundle(IsVecIntInstField),
       false.B,
       vecException,
-    )
+    ))
   }
   out.uopNumOH := numUopOH
 

@@ -110,6 +110,7 @@ object Bundles {
 
   // Frontend --[CtrlBlock]--> DecodeInUop
   class DecodeInUop(implicit p: Parameters) extends XSBundle {
+    val fpgaPc = Option.when(env.FPGAPlatform)(UInt(VAddrBits.W))
     val foldpc = UInt(MemPredPCWidth.W) // for mdp
     val exceptionVec = ExceptSparseVec(ExceptionNO.fromFrontendSet)
     val satpFlushFirstFetchFault = Bool()
@@ -129,6 +130,7 @@ object Bundles {
     def connectCtrlFlow(source: CtrlFlow): Unit = {
       connectSamePort(this, source)
       this.isRVC := source.isRvc
+      this.fpgaPc.foreach(_ := source.pc)
       this.isFetchMalAddr := source.backendException
       this.vtype            := source.vtype
       this.specvtype        := source.specvtype
@@ -143,6 +145,7 @@ object Bundles {
 
   // DecodeInUop --[Decode]--> DecodeOutUop
   class DecodeOutUop(implicit p: Parameters) extends XSBundle {
+    val fpgaPc = Option.when(env.FPGAPlatform)(UInt(VAddrBits.W))
     val foldpc = UInt(MemPredPCWidth.W) // for mdp
     val exceptionVec = ExceptSparseVec(ExceptionNO.decodeSet)
     val satpFlushFirstFetchFault = Bool()
@@ -236,6 +239,9 @@ object Bundles {
   }
 
   class RenameOutUop(implicit p: Parameters) extends XSBundle {
+    val fpgaInstr = Option.when(env.FPGAPlatform)(UInt(32.W))
+    val fpgaInstrCount = Option.when(env.FPGAPlatform)(UInt(8.W))
+    val fpgaPc = Option.when(env.FPGAPlatform)(UInt(VAddrBits.W))
     def numSrc = backendParams.numSrc
     val exceptionVec = ExceptSparseVec(ExceptionNO.decodeSet)
     val satpFlushFirstFetchFault = Bool()

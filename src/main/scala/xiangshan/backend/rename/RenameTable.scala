@@ -93,6 +93,8 @@ class RenameTable(reg_t: RegType, numDiffWritePorts: Int)(implicit p: Parameters
     } else None
   })
 
+  // Scalar FPGA configuration elaborates no vector state or datapath here.
+  val optionalVectorHardware = Option.when(HasVPU || (reg_t != Reg_V && reg_t != Reg_Vl)) { new {
   // speculative rename table
   val rename_table_init = reg_t match {
     case Reg_I => VecInit.fill    (IntLogicRegs)(0.U(PhyRegIdxWidth.W))
@@ -174,6 +176,16 @@ class RenameTable(reg_t: RegType, numDiffWritePorts: Int)(implicit p: Parameters
       case _ => base := VecInit(spec_table_next.take(rdataNums))
     }
   }
+  } }
+  if (!(HasVPU || (reg_t != Reg_V && reg_t != Reg_Vl))) {
+    io.readPorts.foreach(_.data := 0.U)
+    io.old_pdest := 0.U.asTypeOf(io.old_pdest)
+    io.need_free := 0.U.asTypeOf(io.need_free)
+    io.diffRatBase.foreach(_ := 0.U.asTypeOf(io.diffRatBase.get))
+    io.debug_rdata.foreach(_ := 0.U.asTypeOf(io.debug_rdata.get))
+    io.debug_vl.foreach(_ := 0.U)
+  }
+
 }
 
 class RenameTableWrapper(implicit p: Parameters) extends XSModule {

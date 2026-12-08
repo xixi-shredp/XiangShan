@@ -20,7 +20,8 @@ import chisel3.util._
 import org.chipsalliance.cde.config.Parameters
 import utility.DataHoldBypass
 import utility.XSPerfAccumulate
-import utility.sram.SRAMTemplate
+import utility.sram.{SRAMTemplate, SplittedSRAMTemplate}
+import xiangshan.DebugOptionsKey
 import xiangshan.frontend.PrunedAddr
 import xiangshan.frontend.bpu.FoldedHistoryInfo
 import xiangshan.frontend.bpu.WriteBuffer
@@ -51,19 +52,37 @@ class ScTable(
 
   def numRows: Int = numSets
 
-  private val sram = Seq.fill(NumBanks)(
-    Module(new SRAMTemplate(
-      new ScEntry(),
-      set = numRows,
-      way = numWays,
-      singlePort = true,
-      shouldReset = true,
-      withClockGate = true,
-      hasMbist = hasMbist,
-      hasSramCtl = hasSramCtl,
-      suffix = Option("bpu_sc")
-    ))
-  )
+  private val splitBiasBySet = p(DebugOptionsKey).FPGAPlatform && tableType == "biasTable"
+  private val sram = Seq.fill(NumBanks) {
+    if (splitBiasBySet) {
+      val bank = Module(new SplittedSRAMTemplate(
+        new ScEntry(),
+        set = numRows,
+        way = numWays,
+        setSplit = 4,
+        singlePort = true,
+        shouldReset = true,
+        withClockGate = true,
+        hasMbist = hasMbist,
+        hasSramCtl = hasSramCtl,
+        suffix = Some("bpu_sc")
+      ))
+      (bank.io.r, bank.io.w, bank.io.resetDone)
+    } else {
+      val bank = Module(new SRAMTemplate(
+        new ScEntry(),
+        set = numRows,
+        way = numWays,
+        singlePort = true,
+        shouldReset = true,
+        withClockGate = true,
+        hasMbist = hasMbist,
+        hasSramCtl = hasSramCtl,
+        suffix = Some("bpu_sc")
+      ))
+      (bank.io.r, bank.io.w, bank.io.resetDone)
+    }
+  }
 
   private val writeBuffer = Seq.tabulate(NumBanks)(bankIdx =>
     Module(new WriteBuffer(
@@ -77,23 +96,23 @@ class ScTable(
   )
 
   // read path table by setIndex
-  sram.zipWithIndex.foreach { case (bank, bankIdx) =>
+  sram.zipWithIndex.foreach { case ((read, _, _), bankIdx) =>
     val predictReadValid = io.predictReadReq.valid && io.predictReadReq.bits.bankMask(bankIdx)
     val trainReadValid   = io.trainReadReq.valid && io.trainReadReq.bits.bankMask(bankIdx)
-    bank.io.r.req.valid       := predictReadValid || trainReadValid
-    bank.io.r.req.bits.setIdx := Mux(predictReadValid, io.predictReadReq.bits.setIdx, io.trainReadReq.bits.setIdx)
+    read.req.valid       := predictReadValid || trainReadValid
+    read.req.bits.setIdx := Mux(predictReadValid, io.predictReadReq.bits.setIdx, io.trainReadReq.bits.setIdx)
     assert(!(predictReadValid && trainReadValid), s"read conflict in sc${tableType}${tableIdx}_${bankIdx}")
   }
 
-  io.sramResetDone := sram.map(_.io.resetDone).reduce(_ && _)
+  io.sramResetDone := sram.map(_._3).reduce(_ && _)
 
   private val predictReadBankMaskNext = RegEnable(io.predictReadReq.bits.bankMask, io.predictReadReq.valid)
-  private val predictReadData         = Mux1H(predictReadBankMaskNext, sram.map(_.io.r.resp.data))
+  private val predictReadData         = Mux1H(predictReadBankMaskNext, sram.map(_._1.resp.data))
   // Preserve the prediction response across s1 stalls while training reads share the SRAM banks.
   io.predictReadResp := DataHoldBypass(predictReadData, RegNext(io.predictReadReq.valid, init = false.B))
 
   private val trainReadBankMaskNext = RegEnable(io.trainReadReq.bits.bankMask, io.trainReadReq.valid)
-  io.trainReadResp := Mux1H(trainReadBankMaskNext, sram.map(_.io.r.resp.data))
+  io.trainReadResp := Mux1H(trainReadBankMaskNext, sram.map(_._1.resp.data))
 
   // update path table
   private val updateValid    = io.update.valid && io.update.wayMask.reduce(_ || _)
@@ -119,12 +138,12 @@ class ScTable(
   }
 
   sram.zip(writeBuffer).zipWithIndex.foreach {
-    case ((bank, buffer), i) =>
-      bank.io.w.req.valid            := buffer.io.read.head.valid && !bank.io.r.req.valid
-      bank.io.w.req.bits.setIdx      := buffer.io.read.head.bits.setIdx
-      bank.io.w.req.bits.waymask.get := buffer.io.read.head.bits.wayMask.get.asUInt
-      bank.io.w.req.bits.data        := VecInit(buffer.io.read.head.bits.wayData.get.map(_.asTypeOf(new ScEntry())))
-      buffer.io.read.head.ready      := bank.io.w.req.ready && !bank.io.r.req.valid
-      buffer.io.read.head.ready      := bank.io.w.req.ready && !bank.io.r.req.valid
+    case (((read, write, _), buffer), i) =>
+      write.req.valid            := buffer.io.read.head.valid && !read.req.valid
+      write.req.bits.setIdx      := buffer.io.read.head.bits.setIdx
+      write.req.bits.waymask.get := buffer.io.read.head.bits.wayMask.get.asUInt
+      write.req.bits.data        := VecInit(buffer.io.read.head.bits.wayData.get.map(_.asTypeOf(new ScEntry())))
+      buffer.io.read.head.ready      := write.req.ready && !read.req.valid
+      buffer.io.read.head.ready      := write.req.ready && !read.req.valid
   }
 }

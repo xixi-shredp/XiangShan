@@ -40,6 +40,9 @@ class RobDeqPtrWrapper(implicit p: Parameters, params: BackendParams) extends XS
 
   val bankAddrWidth = log2Up(CommitWidth)
   val deqPtrVec = RegInit(VecInit((0 until CommitWidth).map(i => RobPtr(false.B, i.U))))
+  if (p(DebugOptionsKey).FPGAPlatform) {
+    deqPtrVec.foreach(ptr => chisel3.util.addAttribute(ptr.value, "max_fanout = 4000"))
+  }
   val deqPosition = deqPtrVec(0).value(bankAddrWidth - 1, 0)
 
   // for exceptions (flushPipe included) and interrupts:

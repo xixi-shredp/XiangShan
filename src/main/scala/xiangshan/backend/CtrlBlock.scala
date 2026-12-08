@@ -947,11 +947,13 @@ class CtrlBlockImp(
   val perfEvents = Seq(decode, rename, dispatch, rob).flatMap(_.getPerfEvents)
   generatePerfEvent()
 
+  io.fpga_debug.zip(rob.out.fpga_debug).foreach { case (o, i) => o := i }
   val criticalErrors = rob.getCriticalErrors
   generateCriticalErrors()
 }
 
 class CtrlBlockIO()(implicit p: Parameters, params: BackendParams) extends XSBundle {
+    val fpga_debug = Option.when(env.FPGAPlatform)(Output(new FpgaRetireDebug(2 * CommitWidth)))
   val fromTop = new Bundle {
     val hartId = Input(UInt(8.W))
   }

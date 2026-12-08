@@ -118,6 +118,7 @@ class XSTile()(implicit p: Parameters) extends LazyModule
       val reset_mtvec  = Option.when(enableResetMtvec)(Input(UInt(PAddrBits.W)))
       val cpu_wfi = Output(Bool())
       val cpu_crtical_error = Output(Bool())
+    val fpga_debug = Option.when(env.FPGAPlatform)(Output(new FpgaRetireDebug(2 * CommitWidth)))
       val hartIsInReset = Output(Bool())
       val traceCoreInterface = new TraceCoreInterface
       val debugTopDown = new Bundle {
@@ -162,6 +163,7 @@ class XSTile()(implicit p: Parameters) extends LazyModule
     io.cpu_wfi := l2top.module.io.cpu_wfi.toTile
     l2top.module.io.cpu_critical_error.fromCore := core.module.io.cpu_critical_error
     io.cpu_crtical_error := l2top.module.io.cpu_critical_error.toTile
+    io.fpga_debug.zip(core.module.io.fpga_debug).foreach { case (o, i) => o := i; o.critical_error := io.cpu_crtical_error }
     l2top.module.io.msiAck.fromCore := core.module.io.msiAck
     io.msiAck := l2top.module.io.msiAck.toTile
     l2top.module.io.teemsiAck zip core.module.io.teemsiAck foreach { case (l2top_teemsiAck, core_teemsiAck) =>

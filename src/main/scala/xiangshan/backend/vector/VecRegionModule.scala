@@ -44,11 +44,11 @@ class VecRegionModule(val regionParam: RegionParam)(implicit p: Parameters) exte
 
   lazy val module = new VecRegionImp(this)
 
-  val issueQueues: Seq[VecIssueQueue.LazyMod] = param.issueParams.map(issueParam =>
+  val issueQueues: Seq[VecIssueQueue.LazyMod] = (if (p(XSCoreParamsKey).HasVPU) param.issueParams else Seq.empty).map(issueParam =>
     LazyModule(new VecIssueQueue.LazyMod()(p, issueParam))
   )
 
-  val issuePipes: Seq[Seq[IssuePipe.LazyMod]] = param.issueParams.map { case issueParam =>
+  val issuePipes: Seq[Seq[IssuePipe.LazyMod]] = (if (p(XSCoreParamsKey).HasVPU) param.issueParams else Seq.empty).map { case issueParam =>
     issueParam.exuParams.map { case exuParam =>
       LazyModule(new IssuePipe.LazyMod(exuParam))
     }
@@ -78,6 +78,8 @@ class VecRegionImp(
   dontTouch(in)
   dontTouch(out)
 
+  // Scalar FPGA configuration elaborates no vector state or datapath here.
+  val optionalVectorHardware = Option.when(HasVPU) { new {
   val issueQueues: Seq[VecIssueQueue] = wrapper.issueQueues.map(x => x.module.suggestName(x.param.getInstanceNameOfIQ))
   val issuePipes: Seq[Seq[IssuePipe]] = wrapper.issuePipes.map(_.map(x => x.module.suggestName(x.param.getInstanceNameOfPipe)))
 
@@ -486,6 +488,11 @@ class VecRegionImp(
     sink.foreach(_.zip(wbPortIds).foreach { case (readPort, wbPortId) =>
       readPort := tableRead(wbPortIdxMap(wbPortId))
     })
+  }
+
+  } }
+  if (!(HasVPU)) {
+    out := 0.U.asTypeOf(out)
   }
 
 }

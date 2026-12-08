@@ -41,6 +41,8 @@ import device.SYSCNTConsts.timeWidth
 
 case object SoCParamsKey extends Field[SoCParameters]
 case object CVMParamsKey extends Field[CVMParameters]
+// FPGA scalar deployment: no persistent L3 directory/cache, one coherent L2.
+case object EnableCachelessCHIHome extends Field[Boolean](false)
 
 case class CVMParameters
 (
@@ -126,6 +128,7 @@ case class SoCParameters
   ),
   EnableCHIAsyncBridge: Option[AsyncQueueParams] = Some(AsyncQueueParams(depth = 16, sync = 3, safe = true)),
   EnableClintAsyncBridge: Option[AsyncQueueParams] = Some(AsyncQueueParams(depth = 8, sync = 3, safe = true)),
+  UseCoherentBusTime: Boolean = false,
   SeperateBusAsyncBridge: Option[AsyncQueueParams] = Some(AsyncQueueParams(depth = 1, sync = 3, safe = true)),
   // when UsePrivateClint is true, private clint is used, Timer will be instanced and mtip is generated inside XSTileWrap
   // when UsePrivateClint is false, mtip is from soc.
@@ -347,7 +350,7 @@ trait HaveAXI4MemPort {
       axi4memencrpty.get.node
 
     axi4memencrpty.get.node :=
-      AXI4Deinterleaver(L3BlockSize) :=
+      AXI4Deinterleaver(L3BlockSize, fpgaFanoutLimit = p(DebugOptionsKey).FPGAPlatform) :=
       axi4mem_node
   } else {
     memAXI4SlaveNode :=
@@ -356,7 +359,7 @@ trait HaveAXI4MemPort {
       AXI4Buffer() :=
       AXI4IdIndexer(idBits = 14) :=
       AXI4UserYanker() :=
-      AXI4Deinterleaver(L3BlockSize) :=
+      AXI4Deinterleaver(L3BlockSize, fpgaFanoutLimit = p(DebugOptionsKey).FPGAPlatform) :=
       axi4mem_node
   }
 
@@ -443,7 +446,10 @@ class MemMisc()(implicit p: Parameters) extends BaseSoC
   device_xbar.foreach(_ := error_xbar.get)
 
   // instant syscnt
-  val syscnt = (LazyModule(new SYSCNT(SYSCNTParams(soc.SYSCNTRange.base), 8)))
+  require(!soc.UseCoherentBusTime || EnableClintAsyncBridge.nonEmpty,
+    "Coherent bus time requires the existing CLINT asynchronous sample bridge")
+  val syscnt = (LazyModule(new SYSCNT(SYSCNTParams(soc.SYSCNTRange.base,
+    useCoherentBusTime = soc.UseCoherentBusTime), 8)))
   //  val clint = LazyModule(new CLINT(CLINTParams(soc.CLINTRange.base), 8))
 
   syscnt.node := device_xbar.get
@@ -519,6 +525,9 @@ class MemMisc()(implicit p: Parameters) extends BaseSoC
       case Some(param) => new AsyncBundle(UInt(64.W), param)
       case None => (ValidIO(UInt(64.W)))
     })
+    // PL0 coherent sample returned by Top's existing RTC AsyncQueue sink.
+    // It is shared by TIMER/MTIP and SYSCNT MMIO readback.
+    val timeSample = Option.when(soc.UseCoherentBusTime)(IO(Flipped(ValidIO(UInt(timeWidth.W)))))
     val scntIO = IO(new Bundle {
       val update_en = Input(Bool())
       val update_value = Input(UInt(timeWidth.W))
@@ -565,7 +574,12 @@ class MemMisc()(implicit p: Parameters) extends BaseSoC
       case None =>
         clintTime <> syscnt.module.io.time
     }
-    timer.module.io.time <> syscnt.module.io.time
+    if (soc.UseCoherentBusTime) {
+      syscnt.module.io.timeSample.get := timeSample.get
+      timer.module.io.time := timeSample.get
+    } else {
+      timer.module.io.time <> syscnt.module.io.time
+    }
     timer.module.io.hartId := 0.U
 
     // instance syscnt

@@ -23,6 +23,7 @@ class BusyTable(
   val in = IO(Input(new BusyTable.In(numRead, numWrite, pregParams)))
   val out = IO(Output(new BusyTable.Out(numRead)))
 
+  val optionalVectorBusyState = Option.when(HasVPU) { new {
   private val table = RegInit(0.U(numPregs.W)) // 1 = busy, 0 = ready
   private val alwaysReadyMask = VecInit((0 until numPregs).map(i => alwaysReadyFunc(i).B)).asUInt
 
@@ -44,7 +45,8 @@ class BusyTable(
     reqVec.map(v => Mux(v.valid, UIntToOH(v.bits, numPregs), 0.U(numPregs.W))).reduce(_ | _)
   }
 
-
+  } }
+  if (!HasVPU) out.readResp.foreach(_ := true.B)
 }
 
 object BusyTable {

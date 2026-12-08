@@ -192,6 +192,7 @@ class BackendInlinedImp(override val wrapper: BackendInlined)(implicit p: Parame
   val io = IO(new BackendIO()(p, wrapper.params))
 
   private val ctrlBlock = wrapper.ctrlBlock.module
+  io.fpga_debug.zip(ctrlBlock.io.fpga_debug).foreach { case (o, i) => o := i }
   private val intRegion = Module(new Region(params.intSchdParams.get))
   private val fpRegion: FltRegionImp = wrapper.fpRegion.module
   private val vecRegion: VecRegionImp = wrapper.vecRegion.module
@@ -460,6 +461,9 @@ class BackendInlinedImp(override val wrapper: BackendInlined)(implicit p: Parame
         sink.bits.fromRegionInUop(source.bits)
         source.ready := sinkCanAccept
     }
+  if (!HasVPU) {
+    vecRegion.in.fromIntRegion.gpWbWakeUp := 0.U.asTypeOf(vecRegion.in.fromIntRegion.gpWbWakeUp)
+  }
   vecRegion.in.fromIntRegion.gpWbWakeUp zip intRegion.io.exuOut.flatten.filter(_.bits.toIntRf.nonEmpty) foreach {
     case (sink: VecIssueQueue.WakeUpBundle, source: ValidIO[NewExuOutput]) =>
       sink.wen := source.valid && source.bits.toIntRf.get.valid
@@ -536,7 +540,7 @@ class BackendInlinedImp(override val wrapper: BackendInlined)(implicit p: Parame
 
   val fromIntExuVsetVType = intRegion.io.vtype.getOrElse(0.U.asTypeOf((Valid(new VType))))
   val fromVsetVType = fromIntExuVsetVType.bits
-  val vsetvlVType = RegEnable(fromVsetVType, 0.U.asTypeOf(new VType), fromIntExuVsetVType.valid)
+  val vsetvlVType = if (HasVPU) RegEnable(fromVsetVType, 0.U.asTypeOf(new VType), fromIntExuVsetVType.valid) else 0.U.asTypeOf(new VType)
   ctrlBlock.io.toDecode.vsetvlVType := vsetvlVType
 
   val commitVType = ctrlBlock.io.robio.commitVType.vtype
@@ -841,6 +845,7 @@ class BackendToTopBundle(implicit p: Parameters) extends XSBundle with HasSoCPar
 }
 
 class BackendIO(implicit p: Parameters, params: BackendParams) extends XSBundle with HasSoCParameter {
+    val fpga_debug = Option.when(env.FPGAPlatform)(Output(new FpgaRetireDebug(2 * CommitWidth)))
   val fromTop = Flipped(new TopToBackendBundle)
 
   val toTop = new BackendToTopBundle

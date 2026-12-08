@@ -302,7 +302,7 @@ case class XSCoreParameters
     "zicbom", "zicbop", "zicboz", "ziccamoa", "ziccamoc", "ziccif", "zicclsm", "ziccrse", "zicntr", "zicond",
     "zicsr", "zifencei", "zihintntl", "zihintpause", "zihpm", "zimop", "zkn", "zknd", "zkne", "zknh",
     "zksed", "zksh", "zkt", "zvbb", "zvfh", "zvfhmin", "zvkt", "zvl128b", "zvl32b", "zvl64b"
-  )
+  ).filter(extension => HasVPU || !(extension == "v" || extension.startsWith("zv")))
 
   def vlWidth = log2Up(VLEN) + 1
 
@@ -328,6 +328,10 @@ case class XSCoreParameters
 
   val intSchdParams = {
     implicit val schdType: SchedulerType = IntScheduler()
+    // Scalar LDU/STA share the memory pipes, but no longer read vector context.
+    // Keep scalar address/FP writeback/atomic semantics and all queue dimensions.
+    val memoryLduCfg = if (HasVPU) LduCfg else ScalarLduCfg
+    val memoryStaCfg = if (HasVPU) StaCfg else ScalarStaCfg
     SchdBlockParams(Seq(
       IssueBlockParams(Seq(
         ExeUnitParams("ALU0", Seq(AluCfg, CsrCfg, FenceCfg, LinkCfg), Seq(IntWB(port = 0, 0)), Seq(Seq(IntRD(0, 0)), Seq(IntRD(1, 0))), true, 2),
@@ -351,13 +355,13 @@ case class XSCoreParameters
       IssueBlockParams(Seq(
         ExeUnitParams(
           "ALU3",
-          Seq(AluCfg, BkuCfg, VSetCfg),
+          Seq(AluCfg, BkuCfg) ++ Option.when(HasVPU)(VSetCfg),
           Seq(IntWB(port = 3, 0)),
           Seq(Seq(IntRD(6, 0)), Seq(IntRD(7, 1))),
           true,
           2,
-          vlRD = VlRD(9, 0),
-          vlWB = VlWB(port = intSchdVlWbPort, 0),
+          vlRD = if (HasVPU) VlRD(9, 0) else null,
+          vlWB = if (HasVPU) VlWB(port = intSchdVlWbPort, 0) else null,
         )
       ), numEntries = IssueQueueSize, numEnq = 2, numComp = IssueQueueCompEntrySize),
       IssueBlockParams(Seq(
@@ -369,60 +373,60 @@ case class XSCoreParameters
       IssueBlockParams(Seq(
         ExeUnitParams(
           "LDU0",
-          Seq(LduCfg),
+          Seq(memoryLduCfg),
           Seq(IntWB(6, 0), FpWB(4, 0), VfWB(0, 0)),
           Seq(Seq(IntRD(7, 0))),
           true,
           2,
-          vlRD = VlRD(4, 0),
+          vlRD = if (HasVPU) VlRD(4, 0) else null,
           v0WB = V0WB(4, 0),
-          v0RD = V0RD(4, 0),
+          v0RD = if (HasVPU) V0RD(4, 0) else null,
         ),
       ), numEntries = 20, numEnq = 2, numComp = 12),
       IssueBlockParams(Seq(
         ExeUnitParams(
           "LDU1",
-          Seq(LduCfg),
+          Seq(memoryLduCfg),
           Seq(IntWB(7, 0), FpWB(5, 0), VfWB(1, 0)),
           Seq(Seq(IntRD(9, 0))),
           true,
           2,
-          vlRD = VlRD(5, 0),
+          vlRD = if (HasVPU) VlRD(5, 0) else null,
           v0WB = V0WB(5, 0),
-          v0RD = V0RD(5, 0),
+          v0RD = if (HasVPU) V0RD(5, 0) else null,
         ),
       ), numEntries = 20, numEnq = 2, numComp = 12),
       IssueBlockParams(Seq(
         ExeUnitParams(
           "LDU2",
-          Seq(LduCfg),
+          Seq(memoryLduCfg),
           Seq(IntWB(8, 0), FpWB(6, 0), VfWB(2, 0)),
           Seq(Seq(IntRD(11, 0))),
           true,
           2,
-          vlRD = VlRD(6, 0),
+          vlRD = if (HasVPU) VlRD(6, 0) else null,
           v0WB = V0WB(6, 0),
-          v0RD = V0RD(6, 0),
+          v0RD = if (HasVPU) V0RD(6, 0) else null,
         ),
       ), numEntries = 20, numEnq = 2, numComp = 12),
       IssueBlockParams(Seq(
         ExeUnitParams(
           "STA0",
-          Seq(StaCfg, MouCfg),
+          Seq(memoryStaCfg, MouCfg),
           Seq(FakeIntWB()),
           Seq(Seq(IntRD(6, 1))),
-          vlRD = VlRD(7, 0),
-          v0RD = V0RD(7, 0),
+          vlRD = if (HasVPU) VlRD(7, 0) else null,
+          v0RD = if (HasVPU) V0RD(7, 0) else null,
         ),
       ), numEntries = 16, numEnq = 2, numComp = 12),
       IssueBlockParams(Seq(
         ExeUnitParams(
           "STA1",
-          Seq(StaCfg, MouCfg),
+          Seq(memoryStaCfg, MouCfg),
           Seq(FakeIntWB()),
           Seq(Seq(IntRD(8, 1))),
-          vlRD = VlRD(8, 0),
-          v0RD = V0RD(8, 0),
+          vlRD = if (HasVPU) VlRD(8, 0) else null,
+          v0RD = if (HasVPU) V0RD(8, 0) else null,
         ),
       ), numEntries = 16, numEnq = 2, numComp = 12),
       IssueBlockParams(Seq(
@@ -568,9 +572,9 @@ case class XSCoreParameters
 
   val backendParams: BackendParams = backend.BackendParams(
     Map(
-      IntScheduler() -> (if (EnableBackendV2Config) backend.BackendV2SchdParams.intSchdParams else intSchdParams),
+      IntScheduler() -> (if (EnableBackendV2Config) backend.BackendV2SchdParams.intSchdParams(HasVPU) else intSchdParams),
       FpScheduler()  -> (if (EnableBackendV2Config) backend.BackendV2SchdParams.fpSchdParams else fpSchdParams),
-      VecScheduler() -> (if (EnableBackendV2Config) backend.BackendV2SchdParams.vecSchdParams else vecSchdParams),
+      VecScheduler() -> (if (EnableBackendV2Config) backend.BackendV2SchdParams.vecSchdParams(HasVPU) else vecSchdParams),
     ),
     Seq(
       intPreg,

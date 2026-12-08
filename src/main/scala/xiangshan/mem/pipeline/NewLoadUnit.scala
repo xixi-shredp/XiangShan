@@ -1733,7 +1733,7 @@ class LoadUnitS3(param: ExeUnitParams)(
   io.lqWrite.valid := lqWriteValid
   io.lqWrite.bits := lqWrite
 
-  io.vldS3WakeUp.wen := vldout.toVecRf.get.valid
+  io.vldS3WakeUp.wen := vldout.toVecRf.map(_.valid).getOrElse(false.B)
   io.vldS3WakeUp.pdest := vldout.pdest
   io.vldS3WakeUp.delay := BypassDelay.delay0
 

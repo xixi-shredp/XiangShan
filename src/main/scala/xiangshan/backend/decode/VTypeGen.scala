@@ -20,6 +20,7 @@ class VTypeGen(implicit p: Parameters) extends XSModule {
   val in = IO(Input(new In))
   val out = IO(Output(new Out))
 
+  val optionalVectorTypeState = Option.when(HasVPU) { new {
   private val vtypeSpec = RegInit(VType.init())
 
   private val vtypeArch = RegInit(VType.init())
@@ -146,6 +147,8 @@ class VTypeGen(implicit p: Parameters) extends XSModule {
   }.elsewhen(in.canUpdateVType) {
     vtypeSpecNext := vtypeNew
   }
+  } }
+  if (!HasVPU) out := 0.U.asTypeOf(out)
 }
 
 object VTypeGen {

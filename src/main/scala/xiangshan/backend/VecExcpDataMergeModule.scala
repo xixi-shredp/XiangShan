@@ -27,6 +27,8 @@ class VecExcpDataMergeModule(implicit p: Parameters) extends XSModule {
     }
   }))
 
+  // Scalar FPGA configuration elaborates no vector state or datapath here.
+  val optionalVectorHardware = Option.when(HasVPU) { new {
   private val oldPregVecFromRat: Vec[ValidIO[UInt]] = Wire(Vec(RabCommitWidth, ValidIO(UInt(VfPhyRegIdxWidth.W))))
   oldPregVecFromRat.zipWithIndex.foreach { case (oldPreg: ValidIO[UInt], idx) =>
     val vecOldVd = i.fromRat.vecOldVdPdest(idx)
@@ -480,6 +482,11 @@ class VecExcpDataMergeModule(implicit p: Parameters) extends XSModule {
   }
 
   o.status.busy := DelayN(state.isOneOf(State.waitRab, State.mergeVd, State.mvOldVd), 1)
+  } }
+  if (!(HasVPU)) {
+    o := 0.U.asTypeOf(o)
+  }
+
 }
 
 class LogicPhyRegMap(implicit p: Parameters) extends XSBundle {

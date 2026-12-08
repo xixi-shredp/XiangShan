@@ -184,6 +184,9 @@ class Ifu(implicit p: Parameters) extends IfuModule
      -------------------------------------------------------------------------------------------------------------- */
 
   private val s1_valid = ValidHold(s0_fire && !s0_flush, s1_fire, s1_flush)
+  if (p(xiangshan.DebugOptionsKey).FPGAPlatform) {
+    chisel3.util.addAttribute(s1_valid, "max_fanout = 4000")
+  }
 
   s1_fire  := s1_valid && s2_ready
   s1_ready := s1_fire || !s1_valid

@@ -32,8 +32,10 @@ class StdFreeList(
   commitWidth      : Int,
   debugNumLogicRegs: Int = 32,
   checkArchFreeListFull: Boolean = true,
-)(implicit p: Parameters) extends BaseFreeList(freeListSize, commitWidth, debugNumLogicRegs) with HasPerfEvents {
+)(implicit p: Parameters) extends BaseFreeList(freeListSize, commitWidth, debugNumLogicRegs,
+  p(XSCoreParamsKey).HasVPU || (regType != Reg_V && regType != Reg_Vl)) with HasPerfEvents {
 
+  val optionalVectorFreeList = Option.when(HasVPU || (regType != Reg_V && regType != Reg_Vl)) { new {
   val freeList = RegInit(VecInit(Seq.tabulate(freeListSize)( i => (i + initFreePhyReg).U(PhyRegIdxWidth.W) )))
   val tailPtr = RegInit(FreeListPtr(true, 0)) // tailPtr in the last cycle (need to add freeReqReg)
   val tailPtrNext = Wire(new FreeListPtr) // this is the real tailPtr
@@ -136,5 +138,14 @@ class StdFreeList(
 
   QueuePerf(size = freeListSize, utilization = freeRegCntReg, full = freeRegCntReg === 0.U)
 
+  } }
+  val perfEvents: Seq[(String, UInt)] = optionalVectorFreeList.map(_.perfEvents).getOrElse(Seq(
+    "std_freelist_1_4_valid" -> 0.U, "std_freelist_2_4_valid" -> 0.U,
+    "std_freelist_3_4_valid" -> 0.U, "std_freelist_4_4_valid" -> 0.U))
   generatePerfEvent()
+  if (!HasVPU && (regType == Reg_V || regType == Reg_Vl)) {
+    io.canAllocate := true.B
+    io.allocatePhyReg := 0.U.asTypeOf(io.allocatePhyReg)
+  }
+
 }

@@ -814,6 +814,7 @@ class DataPath(implicit p: Parameters, params: BackendParams, param: SchdBlockPa
   val uopsIssuedCnt = PopCount(IQsFireDelay)
 
   val noStoreIssued = !fromIntIQ.flatten.filter(memIq => memIq.bits.exuParams.fuConfigs.contains(FuConfig.StaCfg) ||
+                                                         memIq.bits.exuParams.fuConfigs.contains(FuConfig.ScalarStaCfg) ||
                                                          memIq.bits.exuParams.fuConfigs.contains(FuConfig.StdCfg)
   ).map(_.fire).reduce(_ || _)
 

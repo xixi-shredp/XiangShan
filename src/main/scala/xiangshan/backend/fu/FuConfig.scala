@@ -487,6 +487,11 @@ object FuConfig {
     readVType = true,
   )
 
+  // Scalar-only views of shared memory pipelines; no vector context is read.
+  val ScalarLduCfg: FuConfig = LduCfg.copy(readVl = false, readV0 = false, readVType = false)
+  val BackendV2ScalarLduCfg: FuConfig = ScalarLduCfg.copy(writeVecRf = false, writeV0Rf = false)
+  val ScalarStaCfg: FuConfig = StaCfg.copy(readVl = false, readV0 = false, readVType = false)
+
   val StdCfg: FuConfig = FuConfig (
     name = "std",
     fuType = FuType.stu,

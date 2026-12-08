@@ -57,7 +57,7 @@ class DecodeStageImp(
   val decodeChannels: DecodeChannels = Module(new DecodeChannels(
     mopWidth = DecodeWidth,
     uopWidth = RenameWidth,
-    numM2M4M8Channel = (8, 8, 8),
+    numM2M4M8Channel = (DecodeWidth, DecodeWidth, DecodeWidth),
   ))
 
   val debug_globalCounter = RegInit(0.U(XLEN.W))
@@ -113,6 +113,7 @@ class DecodeStageImp(
         ctrl.vtype            := inMopBits.vtype
         ctrl.oldVType         := inMopBits.specvtype
         ctrl.rawInst          := inMopBits.instr
+        ctrl.fpgaPc.zip(inMopBits.fpgaPc).foreach { case (o, i) => o := i }
         ctrl.debug.foreach(_  := inMopBits.debug.get)
     }
   }
@@ -145,6 +146,7 @@ class DecodeStageImp(
         bits.ftqOffset := mopInfo.ftqOffset
         bits.isLastInFtqEntry := mopInfo.isLastInFtqEntry
         bits.instr := mopInfo.rawInst
+        bits.fpgaPc.zip(mopInfo.fpgaPc).foreach { case (o, i) => o := i }
         bits.commitType := uopInfo.commitType
         bits.srcType :=
           Seq(uopInfo.src1Ren, uopInfo.src2Ren, uopInfo.src3Ren)

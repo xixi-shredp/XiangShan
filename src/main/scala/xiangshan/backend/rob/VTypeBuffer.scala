@@ -16,6 +16,8 @@ class VTypeBuffer(size: Int)(implicit p: Parameters) extends XSModule with HasCi
   val in = IO(new In(size))
   val out = IO(new Out(size))
 
+  // Scalar FPGA configuration elaborates no vector state or datapath here.
+  val optionalVectorHardware = Option.when(HasVPU) { new {
   // alias
   private val useSnpt = in.snpt.useSnpt
   private val snptSelect = in.snpt.snptSelect
@@ -368,6 +370,14 @@ class VTypeBuffer(size: Int)(implicit p: Parameters) extends XSModule with HasCi
   dontTouch(commitValidVec)
   dontTouch(walkValidVec)
   dontTouch(infoVec)
+  } }
+  if (!(HasVPU)) {
+    out := 0.U.asTypeOf(out)
+    in.canEnq := true.B
+    in.canEnqForDispatch := true.B
+    in.status.walkEnd := true.B
+  }
+
 }
 
 object VTypeBuffer {

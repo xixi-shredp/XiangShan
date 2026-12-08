@@ -186,7 +186,7 @@ class IntRFWBCollideChecker(
 )(implicit
   p:Parameters
 ) extends RFWBCollideCheckerBase(RFWBCollideCheckerParams(backendParams.getAllWbCfgs, backendParams.intPregParams)) {
-  override protected def portRange: Range = 0 to backendParams.getWbPortIndices(IntData()).max
+  override protected def portRange: Range = backendParams.getWbPortIndices(IntData()).maxOption.map(0 to _).getOrElse(0 until 0)
 }
 
 class FpRFWBCollideChecker(
@@ -194,7 +194,7 @@ class FpRFWBCollideChecker(
 )(implicit
   p:Parameters
 ) extends RFWBCollideCheckerBase(RFWBCollideCheckerParams(backendParams.getAllWbCfgs, backendParams.fpPregParams)) {
-  override protected def portRange: Range = 0 to backendParams.getWbPortIndices(FpData()).max
+  override protected def portRange: Range = backendParams.getWbPortIndices(FpData()).maxOption.map(0 to _).getOrElse(0 until 0)
 }
 
 class VfRFWBCollideChecker(
@@ -202,7 +202,7 @@ class VfRFWBCollideChecker(
 )(implicit
   p:Parameters
 ) extends RFWBCollideCheckerBase(RFWBCollideCheckerParams(backendParams.getAllWbCfgs, backendParams.vfPregParams)) {
-  override protected def portRange: Range = 0 to backendParams.getWbPortIndices(VecData()).max
+  override protected def portRange: Range = backendParams.getWbPortIndices(VecData()).maxOption.map(0 to _).getOrElse(0 until 0)
 }
 
 class V0RFWBCollideChecker(
@@ -210,7 +210,7 @@ class V0RFWBCollideChecker(
 )(implicit
   p:Parameters
 ) extends RFWBCollideCheckerBase(RFWBCollideCheckerParams(backendParams.getAllWbCfgs, backendParams.v0PregParams)) {
-  override protected def portRange: Range = 0 to backendParams.getWbPortIndices(V0Data()).max
+  override protected def portRange: Range = backendParams.getWbPortIndices(V0Data()).maxOption.map(0 to _).getOrElse(0 until 0)
 }
 
 class VlRFWBCollideChecker(
@@ -218,5 +218,5 @@ class VlRFWBCollideChecker(
 )(implicit
   p:Parameters
 ) extends RFWBCollideCheckerBase(RFWBCollideCheckerParams(backendParams.getAllWbCfgs, backendParams.vlPregParams)) {
-  override protected def portRange: Range = 0 to backendParams.getWbPortIndices(VlData()).max
+  override protected def portRange: Range = backendParams.getWbPortIndices(VlData()).maxOption.map(0 to _).getOrElse(0 until 0)
 }

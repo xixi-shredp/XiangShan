@@ -26,7 +26,7 @@ import xiangshan.backend.vector.util.Verilog
 import scala.language.implicitConversions
 
 @instantiable
-class VsetDecoder extends Module {
+class VsetDecoder(enabled: Boolean = true) extends Module {
   import VsetDecoder._
   import VsetDecoderUtil._
 
@@ -35,6 +35,8 @@ class VsetDecoder extends Module {
   @public
   val out = IO(Output(ValidIO(new Out)))
 
+  implicit def castToUInt(bp: BitPat): UInt = bitPatToUInt(bp)
+  if (enabled) {
   val rawInst = in.rawInst
   val instFields = rawInst.asTypeOf(new Riscv32BitInst with BitFieldsVec)
 
@@ -129,7 +131,7 @@ class VsetDecoder extends Module {
   out.bits.flushPipe := isVSETVL
   out.bits.isVSETVL := isVSETVL
 
-  implicit def castToUInt(bp: BitPat): UInt = bitPatToUInt(bp)
+  } else { out := 0.U.asTypeOf(out) }
 }
 
 case class ConfigInstDetailPattern(

@@ -580,6 +580,46 @@ class DefaultConfig(n: Int = 1) extends Config(
     ++ new BaseConfig(n)
 )
 
+/** User-approved DefaultConfig scalar FPGA deployment; all other scalar dimensions retained. */
+class FpgaDefaultNoL3NoRVVConfig(n: Int = 1) extends Config(
+  new DefaultConfig(n).alter((site, here, up) => {
+    case DebugOptionsKey => up(DebugOptionsKey).copy(
+      FPGAPlatform = true, EnableDifftest = false, AlwaysBasicDiff = false,
+      AlwaysBasicDB = false, EnableDebug = false
+    )
+    case EnableCachelessCHIHome => true
+    case SoCParamsKey => up(SoCParamsKey).copy(OpenLLCParamsOpt = None, UseCoherentBusTime = true)
+    case XSTileKey =>
+      require(n == 1, "Cacheless scalar FPGA deployment supports exactly one core")
+      up(XSTileKey).map(core => core.copy(
+        HasVPU = false,
+        VecLoadPipelineWidth = 0,
+        VecStorePipelineWidth = 0,
+        L2CacheParamsOpt = core.L2CacheParamsOpt.map(_.copy(supportSeparateWriteCompletion = true))
+      ))
+  })
+)
+
+/** User-approved BackendV2 scalar FPGA deployment; retain V2 scalar dimensions and scheduling. */
+class FpgaBackendV2NoL3NoRVVConfig(n: Int = 1) extends Config(
+  new BackendV2Config(n).alter((site, here, up) => {
+    case DebugOptionsKey => up(DebugOptionsKey).copy(
+      FPGAPlatform = true, EnableDifftest = false, AlwaysBasicDiff = false,
+      AlwaysBasicDB = false, EnableDebug = false
+    )
+    case EnableCachelessCHIHome => true
+    case SoCParamsKey => up(SoCParamsKey).copy(OpenLLCParamsOpt = None, UseCoherentBusTime = true)
+    case XSTileKey =>
+      require(n == 1, "Cacheless scalar FPGA deployment supports exactly one core")
+      up(XSTileKey).map(core => core.copy(
+        HasVPU = false,
+        VecLoadPipelineWidth = 0,
+        VecStorePipelineWidth = 0,
+        L2CacheParamsOpt = core.L2CacheParamsOpt.map(_.copy(supportSeparateWriteCompletion = true))
+      ))
+  })
+)
+
 class NoRobCompressionConfig(n: Int = 1) extends Config(
   new DefaultConfig(n).alter((site, here, up) => {
     case XSTileKey => up(XSTileKey).map(_.copy(EnableRobCompression = false))

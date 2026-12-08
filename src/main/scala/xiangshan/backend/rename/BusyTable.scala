@@ -54,6 +54,8 @@ class BusyTable(numReadPorts: Int, numWritePorts: Int, numPhyPregs: Int, pregWB:
     val read = Vec(numReadPorts, new BusyTableReadIO)
   })
 
+  val enabled = HasVPU || pregWB.isInstanceOf[IntWB] || pregWB.isInstanceOf[FpWB]
+  val scalarOrVectorState = Option.when(enabled) { new {
   val allExuParams = backendParams.allExuParams
   val intBusyTableNeedLoadCancel = allExuParams.map(x =>
     x.needLoadDependency && x.writeIntRf && x.iqWakeUpSourcePairs.map(y => y.sink.getExuParam(allExuParams).readIntRf).foldLeft(false)(_ || _)
@@ -179,7 +181,14 @@ class BusyTable(numReadPorts: Int, numWritePorts: Int, numPhyPregs: Int, pregWB:
     ("bt_std_freelist_3_4_valid", busyCount > (numPhyPregs / 2).U && busyCount <= (numPhyPregs * 3 / 4).U),
     ("bt_std_freelist_4_4_valid", busyCount > (numPhyPregs * 3 / 4).U                                    )
   )
+  } }
+  val allocMask = scalarOrVectorState.map(_.allocMask).getOrElse(0.U(numPhyPregs.W))
+  val ldCancelMask = scalarOrVectorState.map(_.ldCancelMask).getOrElse(Seq.fill(numPhyPregs)(false.B))
+  val perfEvents: Seq[(String, UInt)] = scalarOrVectorState.map(_.perfEvents).getOrElse(Seq(
+    "bt_std_freelist_1_4_valid" -> 0.U, "bt_std_freelist_2_4_valid" -> 0.U,
+    "bt_std_freelist_3_4_valid" -> 0.U, "bt_std_freelist_4_4_valid" -> 0.U))
   generatePerfEvent()
+  if (!enabled) io.read.foreach { r => r.resp := true.B; r.loadDependency := 0.U.asTypeOf(r.loadDependency) }
 
 }
 
@@ -194,6 +203,7 @@ class VlBusyTable(numReadPorts: Int, numWritePorts: Int, numPhyPregs: Int, pregW
     val vlReadInfo = Vec(numReadPorts, new VlBusyTableReadIO)
   })
 
+  if (HasVPU) {
   var intSchdVlWbPort = p(XSCoreParamsKey).intSchdVlWbPort
 
   val vlmaxTableUpdate = Wire(Vec(numPhyPregs, Bool()))
@@ -220,5 +230,5 @@ class VlBusyTable(numReadPorts: Int, numWritePorts: Int, numPhyPregs: Int, pregW
   io_vl_read.vlReadInfo.zip(io.read).foreach{ case (vlRes, res) =>
     vlRes.is_vlmax := !vlmaxTable(res.req)
   }
+  } else { io_vl_read.vlReadInfo.foreach(_.is_vlmax := false.B) }
 }
-

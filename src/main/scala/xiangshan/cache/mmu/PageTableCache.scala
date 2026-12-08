@@ -234,6 +234,9 @@ class PtwCache()(implicit p: Parameters) extends XSModule with HasPtwConst with 
   val stageResp = Wire(Decoupled(new PtwCacheReq()))         // deq stage
 
   val stageDelay_valid_1cycle = OneCycleValid(stageReq.fire, flush)      // catch ram data
+  if (p(DebugOptionsKey).FPGAPlatform) {
+    addAttribute(stageDelay_valid_1cycle, "max_fanout = 4000")
+  }
   val stageCheck_valid_1cycle = OneCycleValid(stageDelay(1).fire, flush) // replace & perf counter
   val stageResp_valid_1cycle_dup = Wire(Vec(2, Bool()))
   stageResp_valid_1cycle_dup.map(_ := OneCycleValid(stageCheck(1).fire, flush))  // ecc flush

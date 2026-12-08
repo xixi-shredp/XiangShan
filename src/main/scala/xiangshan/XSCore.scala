@@ -97,6 +97,7 @@ class XSCoreImp(outer: XSCoreBase) extends LazyModuleImp(outer)
     val l2_flush_en = Output(Bool())
     val power_down_en = Output(Bool())
     val cpu_critical_error = Output(Bool())
+    val fpga_debug = Option.when(env.FPGAPlatform)(Output(new FpgaRetireDebug(2 * CommitWidth)))
     val resetInFrontend = Output(Bool())
     val traceCoreInterface = new TraceCoreInterface
     val l2PfCtrl = Output(new PrefetchCtrlFromCore)
@@ -244,6 +245,7 @@ class XSCoreImp(outer: XSCoreBase) extends LazyModuleImp(outer)
   io.l2_flush_en := memBlock.io.outer_l2_flush_en
   io.power_down_en := memBlock.io.outer_power_down_en
   io.cpu_critical_error := memBlock.io.outer_cpu_critical_error
+  io.fpga_debug.zip(backend.io.fpga_debug).foreach { case (o, i) => o := i; o.critical_error := io.cpu_critical_error }
   io.msiAck := memBlock.io.outer_msi_ack
   io.teemsiAck zip memBlock.io.outer_teemsi_ack foreach { case (io_teemsiAck, memBlock_outer_teemsi_ack) =>
     io_teemsiAck := memBlock_outer_teemsi_ack

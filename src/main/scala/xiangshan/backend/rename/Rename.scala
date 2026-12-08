@@ -369,6 +369,8 @@ class Rename(implicit p: Parameters) extends XSModule with HasCircularQueuePtrHe
 
   (uops zip io.in.map(_.bits)).zipWithIndex.foreach { case((uop, in), i) =>
     connectSamePort(uop, in)
+    uop.fpgaInstr.foreach(_ := in.instr)
+    uop.fpgaInstrCount.foreach(_ := Mux(slotIsFormer(i), formerInstrCount(i), latterInstrCount(i)))
     uop.debug zip in.debug foreach { case (uopDbg, inDbg) =>
       uopDbg.pc := inDbg.pc
       uopDbg.debug_seqNum := inDbg.debug_seqNum
